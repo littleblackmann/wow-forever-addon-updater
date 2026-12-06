@@ -38,9 +38,16 @@ def prepare(output: Path, executable: Path | None, catalog_only: bool = False):
         for file in sorted(u.CUSTOMIZATIONS.rglob('*')):
             if file.is_file() and file.suffix in {'.zip', '.json'}:
                 z.write(file, 'customizations/' + file.relative_to(u.CUSTOMIZATIONS).as_posix())
+    rows, verified = [], {}
+    for pkg in u.PACKAGES:
+        if pkg.verified_file:
+            verified[pkg.key] = asdict(pkg.verified_file)
+        rows.append(pkg.catalog_row())
     catalog = {'schema': 1, 'revision': datetime.now().strftime('%Y.%m.%d.%H%M%S'),
-               'minimum_app': online.CATALOG_MIN_APP, 'packages': [asdict(p) for p in u.PACKAGES],
+               'minimum_app': online.CATALOG_MIN_APP, 'packages': rows,
                'customizations': {'name': payload.name, 'sha256': hashlib.sha256(payload.read_bytes()).hexdigest()}}
+    if verified:
+        catalog['verified_curseforge_files'] = verified
     news_path = u.APP / '更新內容.json'
     if news_path.is_file():
         catalog['news'] = notices.validate_news(json.loads(news_path.read_text(encoding='utf-8')), u.PACKAGES)

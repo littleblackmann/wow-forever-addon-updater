@@ -1,7 +1,7 @@
 """Versioned, verified GitHub release data; never import downloaded Python code."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from pathlib import Path
@@ -11,8 +11,8 @@ import uuid
 
 import updater as u
 
-APP_VERSION = "1.3.6"
-CATALOG_MIN_APP = "1.3.2"
+APP_VERSION = "1.3.7"
+CATALOG_MIN_APP = "1.3.7"
 REPOSITORY = "littleblackmann/wow-forever-addon-updater"
 CACHE = u.APP / "online"
 CATALOG_TAG = "catalog"
@@ -71,6 +71,9 @@ def parse_catalog(raw: bytes, *, check_minimum=True):
     if not isinstance(rows, list) or not 0 < len(rows) <= 100:
         raise u.SkipUpdate("整合清單的插件數量無效")
     packages, keys, folders = [], set(), set()
+    verified = data.get("verified_curseforge_files", {})
+    if not isinstance(verified, dict):
+        raise u.SkipUpdate("作者檔案清單無效")
     for row in rows:
         if set(row) != {"key", "label", "anchor", "source", "archive", "folders"}:
             raise u.SkipUpdate("整合清單的插件欄位無效")
@@ -92,7 +95,18 @@ def parse_catalog(raw: bytes, *, check_minimum=True):
             raise u.SkipUpdate("整合清單含有重複或已排除的插件")
         keys.add(row["key"])
         folders.update(names)
-        packages.append(u.Package(**dict(row, folders=tuple(row["folders"]))))
+        pkg = u.Package(**dict(row, folders=tuple(row["folders"])))
+        if pkg.key in verified:
+            item = verified[pkg.key]
+            if (not isinstance(item, dict) or set(item) != {"patch", "file_id", "filename", "size", "sha256"}
+                    or not isinstance(item["patch"], str) or not re.fullmatch(r"\d+\.\d+\.\d+", item["patch"])
+                    or not isinstance(item["filename"], str) or not isinstance(item["sha256"], str)):
+                raise u.SkipUpdate("已核對的作者檔案欄位無效")
+            pkg = replace(pkg, verified_file=u.VerifiedFile(**item))
+            u.verified_release(pkg, item["patch"], None)
+        packages.append(pkg)
+    if verified.keys() - keys:
+        raise u.SkipUpdate("已核對的作者檔案缺少對應套件")
     payload = data.get("customizations", {})
     if (payload.get("name") != "customizations.zip" or not re.fullmatch(r"[0-9a-f]{64}", payload.get("sha256", ""))):
         raise u.SkipUpdate("整合檔雜湊資料無效")

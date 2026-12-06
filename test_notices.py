@@ -1,4 +1,3 @@
-from dataclasses import asdict
 import json
 from pathlib import Path
 import tempfile
@@ -43,7 +42,7 @@ class NoticeTests(unittest.TestCase):
             self.assertIn('需要先更新管理器程式',n.body(self.notice,self.game))
 
     def test_startup_can_describe_future_catalog_but_install_still_rejects(self):
-        data={'schema':1,'revision':'future','minimum_app':'99.0.0','packages':[asdict(self.pkg)],'customizations':{'name':'customizations.zip','sha256':'0'*64},'news':self.notice.news}
+        data={'schema':1,'revision':'future','minimum_app':'99.0.0','packages':[self.pkg.catalog_row()],'customizations':{'name':'customizations.zip','sha256':'0'*64},'news':self.notice.news}
         raw=json.dumps(data).encode()
         with patch.object(o,'release',return_value={}),patch.object(o,'asset',return_value={}),patch.object(o,'download',return_value=raw):
             result=n.discover()
@@ -57,14 +56,14 @@ class NoticeTests(unittest.TestCase):
         self.assertEqual(n.validate_news(None,(self.pkg,)),{})
 
     def test_missing_optional_news_is_compatible_with_existing_catalog(self):
-        data={'schema':1,'revision':'old','minimum_app':'1.2.2','packages':[asdict(self.pkg)],'customizations':{'name':'customizations.zip','sha256':'0'*64}}
+        data={'schema':1,'revision':'old','minimum_app':'1.2.2','packages':[self.pkg.catalog_row()],'customizations':{'name':'customizations.zip','sha256':'0'*64}}
         with patch.object(o,'release',return_value={}),patch.object(o,'asset',return_value={}),patch.object(o,'download',return_value=json.dumps(data).encode()):
             self.assertEqual(n.discover().news,{})
 
     def test_offline_cached_notice_uses_verified_catalog_and_keeps_news(self):
         catalog=o.Catalog((self.pkg,),self.root/'snapshot/customizations',self.notice.identity,'cached')
         catalog.customizations.parent.mkdir()
-        raw=json.dumps({'schema':1,'revision':'cached','minimum_app':'1.2.2','packages':[asdict(self.pkg)],'customizations':{'name':'customizations.zip','sha256':'0'*64},'news':self.notice.news})
+        raw=json.dumps({'schema':1,'revision':'cached','minimum_app':'1.2.2','packages':[self.pkg.catalog_row()],'customizations':{'name':'customizations.zip','sha256':'0'*64},'news':self.notice.news})
         (catalog.customizations.parent/'catalog.json').write_text(raw)
         cache=self.root/'cache';cache.mkdir();(cache/'active.txt').write_text(self.notice.identity)
         with patch.object(o,'CACHE',cache),patch.object(o,'_cached',return_value=catalog) as verify:

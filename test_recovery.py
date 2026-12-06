@@ -2,11 +2,44 @@ from dataclasses import replace
 from io import BytesIO
 import json
 import unittest
+import urllib.error
 from unittest.mock import patch
 import zipfile
 
 import updater as u
 import test_updater as fixtures
+
+
+class VerifiedReleaseTests(unittest.TestCase):
+    pkg = next(p for p in u.PACKAGES if p.key == "bgenemies")
+
+    def test_unavailable_index_uses_exact_client_original(self):
+        with patch.object(u, "fetch", side_effect=TimeoutError()):
+            result = u.find_release(self.pkg, "1.60.1")
+            self.assertTrue(result.from_verified_file)
+            self.assertEqual(result.digest, "sha256:" + self.pkg.verified_file.sha256)
+            for client, version in (("1.60.2", None), ("1.60.1", "0.6.2")):
+                with self.assertRaises(TimeoutError):
+                    u.find_release(self.pkg, client, version)
+
+    def test_index_identity_and_denials_are_still_checked(self):
+        with patch.object(u, "fetch", return_value=b'{"id": 123, "urls": {}}'), self.assertRaises(u.SkipUpdate):
+            u.find_release(self.pkg, "1.60.1")
+        denial = urllib.error.HTTPError("url", 403, "Forbidden", {}, None)
+        with patch.object(u, "fetch", side_effect=denial), self.assertRaises(urllib.error.HTTPError):
+            u.find_release(self.pkg, "1.60.1")
+
+    def test_live_newer_release_takes_precedence(self):
+        idx, slug = self.pkg.source.split("/")
+        url = "https://www.curseforge.com/wow/addons/" + slug
+        file_id = self.pkg.verified_file.file_id + 1
+        record = dict(id=file_id, type="release", versions=["1.60.1"], filesize=12345,
+                      name="BattlegroundsEnemies_Forever_1.60.1_0.7.0.zip", url=f"{url}/files/{file_id}")
+        data = dict(id=int(idx), urls={"curseforge": url}, files=[record])
+        with patch.object(u, "fetch", return_value=json.dumps(data).encode()):
+            release = u.find_release(self.pkg, "1.60.1")
+        self.assertEqual(release.version, "0.7.0")
+        self.assertFalse(release.from_verified_file)
 
 
 class RecoveryTests(unittest.TestCase):

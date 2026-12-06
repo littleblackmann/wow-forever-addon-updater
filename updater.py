@@ -19,7 +19,7 @@ import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Callable
@@ -45,6 +45,15 @@ class SkipUpdate(Exception):
 
 
 @dataclass(frozen=True)
+class VerifiedFile:
+    patch: str
+    file_id: int
+    filename: str
+    size: int
+    sha256: str
+
+
+@dataclass(frozen=True)
 class Package:
     key: str
     label: str
@@ -52,10 +61,16 @@ class Package:
     source: str
     archive: str
     folders: tuple[str, ...] = ()
+    verified_file: VerifiedFile | None = None
 
     @property
     def managed_folders(self):
         return (self.anchor, *self.folders)
+
+    def catalog_row(self):
+        row = asdict(self)
+        del row["verified_file"]  # File references are stored separately for older readers.
+        return row
 
 
 DUNGEON_JOURNAL = Package("dungeonjournal", "副本手冊（DungeonJournal）", "ForeverDungeonJournal",
@@ -113,6 +128,16 @@ PACKAGES = (
             rf"ForeverLevelingBiS-({VERSION})-forever\.zip"),
     Package("plg", "專業技能升級指南（PLG）", "ProfessionLevelingGuide", "1682685/plg-profession-leveling-guide",
             rf"ProfessionLevelingGuide-({VERSION})\.zip"),
+    Package("capping", "戰場計時（Capping）", "Capping", "BigWigsMods/Capping",
+            rf"Capping-({VERSION})\.zip", ("Capping_Options",)),
+    Package("bgenemies", "戰場敵人名單", "BattlegroundsEnemies", "1843814/battlegrounds-enemies",
+            rf"BattlegroundsEnemies_Forever_1\.60\.1_({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10092856, "BattlegroundsEnemies_Forever_1.60.1_0.6.3.zip",
+                                       14728, "f0794e75916f12389350542d9ce520369f620ce02f6ece2b5e81b2ecc4bf6e63")),
+    Package("zenialwatch", "野外敵人警示（ZENIAL Watch）", "ZenialWatch", "1793631/zenial-watch",
+            rf"ZenialWatch-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 9939866, "ZenialWatch-0.8.0.zip",
+                                       217860, "35af7b2ae1e68ce42be055769f6b69188661085366a4cc7610714da7b246a95d")),
 )
 
 FOREVER_CORE = Package("forevercore", "永恆共用元件（ForeverCore）", "ForeverCore", "1796337/forevercore",
@@ -272,7 +297,9 @@ def fetch(url: str, limit: int):
     opener = urllib.request.build_opener(VerifiedRedirect())
     req = urllib.request.Request(url, headers={"User-Agent": "ForeverAddonUpdater/1.0",
                                                "Accept": "application/json, text/html"})
-    with opener.open(req, timeout=18) as response:
+    # CFWidget may serve its cached index after a roughly 20-second upstream timeout.
+    timeout = 35 if urllib.parse.urlsplit(url).hostname == "api.cfwidget.com" else 18
+    with opener.open(req, timeout=timeout) as response:
         content = response.read(limit + 1)
     if len(content) > limit:
         raise SkipUpdate("來源回應超過檔案大小上限。")
@@ -285,6 +312,29 @@ class Release:
     url: str
     size: int
     digest: str = ""
+    from_verified_file: bool = False
+
+
+def forge_url(ident: int, filename: str) -> str:
+    return f"https://edge.forgecdn.net/files/{ident // 1000}/{ident % 1000:03d}/{urllib.parse.quote(filename)}"
+
+
+def verified_release(pkg: Package, patch: str, version: str | None) -> Release | None:
+    item = pkg.verified_file
+    if item is None or item.patch != patch:
+        return None
+    if (not pkg.source.split("/")[0].isdecimal() or type(item.file_id) is not int or item.file_id <= 0
+            or type(item.size) is not int or not 0 < item.size <= MAX_ZIP
+            or not re.fullmatch(r"[A-Za-z0-9_.+ -]{1,200}\.zip", item.filename, re.I)
+            or not re.fullmatch(r"[0-9a-f]{64}", item.sha256)):
+        raise SkipUpdate("已核對的作者檔案資料無效")
+    match = re.fullmatch(pkg.archive, item.filename, re.I)
+    if not match or not match.lastindex:
+        raise SkipUpdate("已核對的作者檔名與套件不符")
+    known = version_name(match[1])
+    if version is not None and version != known:
+        return None
+    return Release(known, forge_url(item.file_id, item.filename), item.size, "sha256:" + item.sha256, True)
 
 
 def head_size(url: str) -> int:
@@ -309,7 +359,14 @@ def find_release(pkg: Package, patch: str, version: str | None = None) -> Releas
     version = version_name(version) if version is not None else None
     owner, project = pkg.source.split("/", 1)
     if owner.isdecimal():
-        data = json.loads(fetch(f"https://api.cfwidget.com/{owner}", 6 * 1024**2))
+        known = verified_release(pkg, patch, version)
+        try:
+            raw = fetch(f"https://api.cfwidget.com/{owner}", 6 * 1024**2)
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if not known or (isinstance(exc, urllib.error.HTTPError) and not 500 <= exc.code < 600):
+                raise
+            return known
+        data = json.loads(raw)
         project_url = f"https://www.curseforge.com/wow/addons/{project}"
         if str(data.get("id")) != owner or data.get("urls", {}).get("curseforge") != project_url:
             raise SkipUpdate("來源的專案資料有變動，需手動核對。")
@@ -322,10 +379,15 @@ def find_release(pkg: Package, patch: str, version: str | None = None) -> Releas
                     and type(ident) is int and ident > 0 and file.get("type") == "release"
                     and patch in file.get("versions", []) and file.get("url") == f"{project_url}/files/{ident}"):
                 continue
-            url = f"https://edge.forgecdn.net/files/{ident // 1000}/{ident % 1000:03d}/{urllib.parse.quote(name)}"
-            releases.append((ident, Release(version_name(match[1]), url, int(file["filesize"]))))
+            url = forge_url(ident, name)
+            digest = known.digest if known and url == known.url else ""
+            releases.append((ident, Release(version_name(match[1]), url, int(file["filesize"]), digest)))
         if releases:
-            return max(releases, key=lambda item: item[0])[1]
+            ident, found = max(releases, key=lambda item: item[0])
+            if not known or ident >= pkg.verified_file.file_id:
+                return found
+        if known:
+            return known
     else:
         # A portable copy may be taking over an existing, older installation.
         # Recover its exact original from author releases instead of guessing
@@ -981,11 +1043,14 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                                 or (latest == current and not missing and not no_baseline and not new_catalog)):
                     if atlas_folders and pkg == DUNGEON_JOURNAL and latest == current:
                         dungeon_release = release
-                    report(pkg.label, current, latest, "已是最新" if latest == current else "保留較新本機版本")
+                    status = "已符合整合清單核對版" if release.from_verified_file else "已是最新"
+                    report(pkg.label, current, latest, status if latest == current else "保留較新本機版本")
                     continue
                 available += 1
                 if not apply:
                     note = "可安裝" if not current else "可同步整合／補齊模組" if latest == current else "可更新"
+                    if release.from_verified_file:
+                        note += "｜使用已核對的作者版"
                     if current and no_baseline and current != latest:
                         note += f"｜更新時會先補取 {current} 舊版原版比對檔"
                     report(pkg.label, current or "未安裝", latest,
@@ -1018,6 +1083,8 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     result = ("已是最新｜更新紀錄已同步" if current and backup is None else
                               "已安裝" if not current else
                               f"已更新／補齊｜保留 {count} 個本機異動；舊版已刪除")
+                if release.from_verified_file:
+                    result += "｜使用已核對的作者版"
                 report(pkg.label, current or "未安裝", latest, result)
             except Exception as exc:
                 skipped += 1

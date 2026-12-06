@@ -1,4 +1,4 @@
-from dataclasses import asdict, replace
+from dataclasses import replace
 import hashlib
 from io import BytesIO
 import json
@@ -47,7 +47,7 @@ class OnlineTests(unittest.TestCase):
             for name, contents in inner.items(): z.writestr(name, contents)
         payload = stream.getvalue()
         manifest = json.dumps({'schema': 1, 'revision': revision, 'minimum_app': '1.1.0',
-                               'packages': [asdict(self.f.pkg)],
+                               'packages': [self.f.pkg.catalog_row()],
                                'customizations': {'name': 'customizations.zip', 'sha256': hashlib.sha256(payload).hexdigest()}}).encode()
         docs = {'catalog.json': manifest, 'customizations.zip': payload}
         release = {'tag_name': 'catalog', 'assets': [
@@ -196,7 +196,7 @@ class OnlineTests(unittest.TestCase):
         extra=replace(self.f.pkg,key='extra',label='New addon',anchor='Extra',folders=())
         docs,release=self.bundle('with-new-addon')
         manifest=json.loads(docs['catalog.json'])
-        manifest['packages'].append(asdict(extra))
+        manifest['packages'].append(extra.catalog_row())
         docs['catalog.json']=json.dumps(manifest).encode()
         release['assets'][0].update(size=len(docs['catalog.json']),digest='sha256:'+hashlib.sha256(docs['catalog.json']).hexdigest())
         with patch.object(o,'release',return_value=release),patch.object(u,'fetch',side_effect=lambda url,_:docs[url.rsplit('/',1)[1]]):
