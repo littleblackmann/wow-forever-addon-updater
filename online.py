@@ -11,8 +11,8 @@ import uuid
 
 import updater as u
 
-APP_VERSION = "1.3.8"
-CATALOG_MIN_APP = "1.3.8"
+APP_VERSION = "1.3.9"
+CATALOG_MIN_APP = "1.3.9"
 MAX_CATALOG_ZIP = 48 * 1024**2  # Includes previous Hub releases for safe migrations.
 REPOSITORY = "littleblackmann/wow-forever-addon-updater"
 CACHE = u.APP / "online"

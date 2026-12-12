@@ -81,6 +81,18 @@ ATLASLOOT_FOREVER = Package("atlasloot", "AtlasLoot Forever", "AtlasLootClassic"
                              ("Collections", "Crafting", "Data", "DungeonsAndRaids", "Factions", "Options", "PvP"))))
 
 
+DETAILS = Package(
+    "details", "戰鬥統計（Details!）", "Details", "61284/details",
+    r"Details-Details\.(\d{8}\.\d+\.\d+)\.zip",
+    tuple("Details_" + name for name in ("Compare2", "DataStorage", "EncounterDetails", "RaidCheck",
+                                         "Streamer", "TinyThreat", "Vanguard")),
+    VerifiedFile("1.60.1", 10187926, "Details-Details.20261210.15472.172.zip", 7227255,
+                 "2196197369b014884a46eec9f672bfa59866df366662007147ed9a6c0eb2cff3"),
+)
+# The only Skill Damage Meter build distributed in the integration (1.5.0).
+SKILL_METER_TREE = "e3a2f53801ffacd68ed6c604c4e25e5e29b1fb41274e20c684a22af3c68b27c5"
+SKILL_METER_ZIP = "0447e2c08dcc03066a05c04e27e42eba8fc8269404662f523098eaffc4ea087d"
+
 PACKAGES = (
     Package("platynator", "怪物名條（Platynator）", "Platynator", "1361299/platynator", rf"Platynator-({VERSION})\.zip"),
     Package("rarescanner", "稀有與寶箱提醒（RareScanner）", "RareScanner", "84208/rarescanner", rf"RareScanner_FOREVER_({VERSION})\.zip"),
@@ -146,10 +158,7 @@ PACKAGES = (
             rf"BugSack-({VERSION})\.zip",
             verified_file=VerifiedFile("1.60.1", 10216370, "BugSack-v12.1.12.zip",
                                        57077, "7801cecf470a62161ece2045e768d86b791a346fc5803dbecf1fa22b804141fc")),
-    Package("skillmeter", "技能傷害統計（SDM）", "SkillDamageMeter", "1817437/skill-damage-meter",
-            rf"SkillDamageMeter-({VERSION})\.zip",
-            verified_file=VerifiedFile("1.60.1", 9835184, "SkillDamageMeter-1.5.0.zip",
-                                       101891, "0447e2c08dcc03066a05c04e27e42eba8fc8269404662f523098eaffc4ea087d")),
+    DETAILS,
 )
 
 FOREVER_CORE = Package("forevercore", "永恆共用元件（ForeverCore）", "ForeverCore", "1796337/forevercore",
@@ -249,7 +258,14 @@ def toc_names(folder: str):
 
 
 def package_version(pkg: Package, toc: bytes, read_file: Callable[[str], bytes]) -> str:
-    version = version_name(toc_fields(toc).get("Version", ""))
+    fields = toc_fields(toc)
+    value = fields.get("Version", "")
+    if pkg.key == "details":
+        match = re.fullmatch(r"#Details\.(\d{8}\.\d+\.\d+)", value)
+        if not match or fields.get("X-Curse-Project-ID") != "61284":
+            raise SkipUpdate("Details! 的來源或版本不符。")
+        value = match[1]
+    version = version_name(value)
     if pkg.key == "dialogueui" and version == "1.0.7c":
         # CurseForge file 9666149 was released as 1.0.7-d but retained the c TOC.
         marker = read_file("DialogueUI/Code/Dialogue/QuestHeaderWidget.lua")
@@ -927,22 +943,79 @@ def run_updates(apply: bool, report, addons: Path | None = None, game: Path = GA
         return update_packages(apply, report, addons, backups, baselines, running, patch, interface, catalog)
 
 
-def retire_atlasloot(addons: Path, baselines: Path, backups: Path, folders: tuple[str, ...],
-                     replacement: Release, interface: str, running):
-    pkg = DUNGEON_JOURNAL
+def check_retirement_deps(addons: Path, paths, label: str):
+    names = {path.name.casefold() for path in paths}
+    for toc in addons.glob("*/*.toc"):
+        if toc.parent.name.casefold() in names:
+            continue
+        assert_plain(toc.parent)
+        assert_plain(toc)
+        fields = toc_fields(toc.read_bytes())
+        dependencies = " ".join(fields.get(field, "") for field in ("Dependencies", "RequiredDeps", "Dep"))
+        if names.intersection(re.split(r"[,\s]+", dependencies.casefold())):
+            raise SkipUpdate(f"{toc.parent.name} 仍需要 {label}。")
+
+def verify_replacement(pkg, replacement, addons, baselines, interface):
     baseline = baselines / f"{pkg.key}-{replacement.version}.zip"
     assert_plain(baseline)
     if (baseline.stat().st_size != replacement.size or
             (replacement.digest and replacement.digest != "sha256:" + hashlib.sha256(baseline.read_bytes()).hexdigest())):
-        raise SkipUpdate("副本手冊原版檔未通過完整性檢查。")
+        raise SkipUpdate(f"{pkg.label}原版檔未通過完整性檢查。")
     original = read_zip(baseline, pkg.managed_folders)
     live = read_live(addons, pkg.managed_folders)
     validate_package(original, pkg, pkg.managed_folders, interface, replacement.version)
     validate_package(live, pkg, pkg.managed_folders, interface, replacement.version)
     validate_dependencies(live, addons, pkg.managed_folders)
     if original.keys() - live.keys():
-        raise SkipUpdate("副本手冊缺少檔案，已保留 AtlasLoot。")
+        raise SkipUpdate(f"{pkg.label}缺少檔案。")
 
+
+def retire_skill_meter(addons, baselines, backups, replacement, interface, running):
+    """Remove only the unmodified 1.5.0 files, even when a fresh manager has no baseline."""
+    verify_replacement(DETAILS, replacement, addons, baselines, interface)
+    name = "SkillDamageMeter"
+    folder = addons / name
+    assert_plain(folder)
+    if folder.resolve(strict=True).parent != addons.resolve():
+        raise SkipUpdate("舊傷害表路徑不符。")
+    check_retirement_deps(addons, [folder], name)
+    live = read_live(addons, (name,))
+    tree = sorted((path, hashlib.sha256(data).hexdigest()) for path, data in live.values())
+    if hashlib.sha256(json.dumps(tree).encode()).hexdigest() != SKILL_METER_TREE:
+        raise SkipUpdate("舊傷害表版本不同或有個人修改，已保留。")
+    archive = baselines / "skillmeter-1.5.0.zip"
+    has_zip = archive.exists()
+    if has_zip:
+        assert_plain(archive)
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != SKILL_METER_ZIP:
+            raise SkipUpdate("舊傷害表原版 ZIP 不符。")
+    backups.mkdir(parents=True, exist_ok=True)
+    assert_plain(backups)
+    if running():
+        raise SkipUpdate("遊戲已開啟，已保留舊傷害表。")
+    stage = backups / f"SkillDamageMeter-{uuid.uuid4().hex}"
+    stage.mkdir()
+    folder.rename(stage / name)
+    try:
+        if has_zip:
+            archive.rename(stage / archive.name)
+            if hashlib.sha256((stage / archive.name).read_bytes()).hexdigest() != SKILL_METER_ZIP:
+                raise SkipUpdate("舊版 ZIP 在移除期間變動。")
+        if running() or read_live(stage, (name,)) != live:
+            raise SkipUpdate("遊戲已開啟或檔案有變動，已還原舊傷害表。")
+    except Exception:
+        (stage / name).rename(folder)
+        if (stage / archive.name).exists():
+            (stage / archive.name).rename(archive)
+        stage.rmdir()
+        raise
+    delete_replaced_file(stage, backups, True)
+
+
+def retire_atlasloot(addons: Path, baselines: Path, backups: Path, folders: tuple[str, ...],
+                     replacement: Release, interface: str, running):
+    pkg = DUNGEON_JOURNAL
+    verify_replacement(pkg, replacement, addons, baselines, interface)
     atlas = ATLASLOOT_FOREVER
     paths = [addons / name for name in folders]
     core = addons / atlas.anchor
@@ -956,16 +1029,7 @@ def retire_atlasloot(addons: Path, baselines: Path, backups: Path, folders: tupl
                 or (path == core and fields.get("X-Curse-Project-ID") != "1422985")):
             raise SkipUpdate(f"無法辨認 {path.name} 為 AtlasLoot Forever。")
 
-    names = {path.name.casefold() for path in paths}
-    for toc in addons.glob("*/*.toc"):
-        if toc.parent.name.casefold() in names:
-            continue
-        assert_plain(toc.parent)
-        assert_plain(toc)
-        fields = toc_fields(toc.read_bytes())
-        dependencies = " ".join(fields.get(field, "") for field in ("Dependencies", "RequiredDeps", "Dep"))
-        if names.intersection(re.split(r"[,\s]+", dependencies.casefold())):
-            raise SkipUpdate(f"{toc.parent.name} 仍需要 AtlasLoot。")
+    check_retirement_deps(addons, paths, "AtlasLoot")
 
     # Keep a complete, restorable copy outside AddOns, including personal files.
     # Move the core last so an interrupted migration can still identify its version.
@@ -1033,6 +1097,11 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
     if DUNGEON_JOURNAL in planned and tracked.isdisjoint(name.casefold() for name in ATLASLOOT_FOREVER.managed_folders):
         atlas_folders = tuple(name for name in ATLASLOOT_FOREVER.managed_folders if (addons / name).exists())
         tracked.update(name.casefold() for name in atlas_folders)
+    retire_meter = (DETAILS in planned and "skilldamagemeter" not in tracked
+                    and (addons / "SkillDamageMeter").is_dir())
+    if retire_meter:
+        tracked.add("skilldamagemeter")
+    details_release = None
     dungeon_release = None
     for folder in sorted(addons.iterdir() if addons.is_dir() else [], key=lambda path: path.name.casefold()):
         if (folder.name.casefold() not in tracked and folder.is_dir()
@@ -1072,6 +1141,8 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                                 or (latest == current and not missing and not no_baseline and not new_catalog)):
                     if atlas_folders and pkg == DUNGEON_JOURNAL and latest == current:
                         dungeon_release = release
+                    if retire_meter and pkg == DETAILS and latest == current:
+                        details_release = release
                     status = "已符合整合清單核對版" if release.from_verified_file else "已是最新"
                     report(pkg.label, current, latest, status if latest == current else "保留較新本機版本")
                     continue
@@ -1095,6 +1166,8 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     record(pkg.key)
                 if atlas_folders and pkg == DUNGEON_JOURNAL:
                     dungeon_release = release
+                if retire_meter and pkg == DETAILS:
+                    details_release = release
                 updated += 1
                 retained = []
                 cleanup = [(backup, backups, True)] if backup else []
@@ -1145,6 +1218,22 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
     except Exception as exc:
         skipped += 1
         report("小黑插件總入口", "未安裝", "內附版本", f"未安裝｜{process_error(exc)}")
+    if retire_meter:
+        available += 1
+        result = "Details! 驗證後移除舊版原檔"
+        if apply:
+            try:
+                if details_release is None:
+                    raise SkipUpdate("Details! 尚未通過驗證。")
+                retire_skill_meter(addons, baselines, backups, details_release, interface, running)
+                state.pop("skillmeter", None)
+                record("details")
+                updated += 1
+                result = "已由 Details! 取代，保留角色設定"
+            except Exception as exc:
+                skipped += 1
+                result = f"未完成移除｜{process_error(exc)}"
+        report("Skill Damage Meter", "已安裝", "改用 Details!", result)
     if atlas_folders:
         available += 1
         try:

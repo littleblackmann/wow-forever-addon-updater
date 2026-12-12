@@ -71,7 +71,7 @@ class UpdaterWindow:
         self.table.heading("#0",text="插件",anchor="w")
         self.table.column("#0",width=280,minwidth=230,stretch=False)
         for name, label, width, stretch in zip(columns, ("插件", "本機版本", "發布版本", "結果"),
-                                               (0,124,124,460),(False,False,False,True)):
+                                               (0,180,180,348),(False,False,False,True)):
             self.table.heading(name, text=label, anchor="center" if name in ("local","latest") else "w")
             self.table.column(name, width=width, minwidth=0 if name=="addon" else 90, stretch=stretch,
                               anchor="center" if name in ("local","latest") else "w")

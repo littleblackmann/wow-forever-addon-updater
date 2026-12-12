@@ -31,6 +31,66 @@ class InstallTests(unittest.TestCase):
         self.custom_patch.stop()
         self.temp.cleanup()
 
+
+    def test_details_forever_identity_and_release(self):
+        release = u.verified_release(u.DETAILS, "1.60.1", None)
+        toc = b"## X-Curse-Project-ID: 61284\n## Version: #Details.20261210.15472.172\n"
+        self.assertEqual(u.archived_version(u.DETAILS, toc, {}), release.version)
+        self.assertEqual(len(u.DETAILS.managed_folders), 8)
+        self.assertIsNone(u.verified_release(u.DETAILS, "1.60.0", None))
+        for invalid in (toc.replace(b"61284", b"61285"), toc.replace(b"Details.", b"Other.")):
+            with self.assertRaises(u.SkipUpdate):
+                u.archived_version(u.DETAILS, invalid, {})
+        with self.assertRaises(u.SkipUpdate):
+            u.archived_version(self.pkg, toc, {})
+
+    def test_meter_retirement_rejects_changed_files_and_dependencies(self):
+        folder = self.addons / "SkillDamageMeter"
+        folder.mkdir(parents=True)
+        own = folder / "notes.txt"
+        own.write_bytes(b"mine")
+        def retire():
+            u.retire_skill_meter(self.addons, self.baselines, self.backups, None, "16001", lambda: False)
+        with patch.object(u, "verify_replacement"):
+            with self.assertRaisesRegex(u.SkipUpdate, "個人修改"):
+                retire()
+            other = self.addons / "Dependent"
+            other.mkdir()
+            (other / "Dependent.toc").write_bytes(b"## RequiredDeps: SkillDamageMeter\n")
+            with self.assertRaisesRegex(u.SkipUpdate, "仍需要"):
+                retire()
+        self.assertEqual(own.read_bytes(), b"mine")
+
+    def test_meter_retirement_reverts_if_client_opens(self):
+        folder = self.addons / "SkillDamageMeter"
+        folder.mkdir(parents=True)
+        (folder / "a").write_bytes(b"old")
+        self.baselines.mkdir()
+        archive = self.baselines / "skillmeter-1.5.0.zip"
+        archive.write_bytes(b"original")
+        import json
+        tree = json.dumps([("SkillDamageMeter/a", hashlib.sha256(b"old").hexdigest())]).encode()
+        calls = iter([False, True])
+        with patch.object(u, "verify_replacement"), \
+                patch.object(u, "SKILL_METER_TREE", hashlib.sha256(tree).hexdigest()), \
+                patch.object(u, "SKILL_METER_ZIP", hashlib.sha256(b"original").hexdigest()):
+            with self.assertRaises(u.SkipUpdate):
+                u.retire_skill_meter(self.addons, self.baselines, self.backups, None, "16001", lambda: next(calls))
+        self.assertEqual((folder / "a").read_bytes(), b"old")
+        self.assertEqual(archive.read_bytes(), b"original")
+
+    def test_meter_is_kept_when_details_download_fails(self):
+        old = self.addons / "SkillDamageMeter"
+        old.mkdir(parents=True)
+        (old / "a").write_bytes(b"old")
+        (self.addons / "XiaoHeiAddonHub").mkdir()
+        with patch.object(u, "PACKAGES", (u.DETAILS,)), \
+                patch.object(u, "find_release", side_effect=u.SkipUpdate("offline")):
+            result = u.update_packages(True, lambda *row: None, self.addons, self.backups,
+                                       self.baselines, lambda: False, "1.60.1", "16001")
+        self.assertEqual(result[2], 2)
+        self.assertEqual((old / "a").read_bytes(), b"old")
+
     def archive(self, version="1.0", extra=None, interface="16001", dep=""):
         contents = {}
         for folder in self.pkg.managed_folders:

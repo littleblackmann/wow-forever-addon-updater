@@ -1,10 +1,9 @@
 {
-  "id": "2026-12-12-errors-damage",
+  "id": "2026-12-12-details",
   "changes": [
-    "新增 BugGrabber 和 BugSack，進遊戲輸入 /bugsack 就能查看收集到的插件錯誤。",
-    "新增 Skill Damage Meter，輸入 /sdm 查看自己與寵物的技能傷害，/sdm options 開啟設定。",
-    "修正 DBM 團隊副本查不到新版及 Capping 誤報缺少語言檔的問題，並補裝 DBM 永恆團隊副本模組。",
-    "請先更新管理器程式至 v1.3.8，完全退出遊戲後按「一鍵更新遊戲插件」。"
+    "戰鬥統計改用 Details!。選「當前戰鬥」看全隊每秒傷害，打完王可從戰鬥記錄選一場查看。",
+    "驗證 Details! 後會移除未修改的 Skill Damage Meter 1.5.0，保留角色設定及自行改過的檔案。",
+    "先按「更新管理器程式」升到 v1.3.9，再完全退出遊戲，按「一鍵更新遊戲插件」。進遊戲後輸入 /details options 開啟設定。"
   ],
   "descriptions": {
     "platynator": "調整怪物名條、血量與戰鬥資訊。",
@@ -40,6 +39,6 @@
     "zenialwatch": "在野外提醒已偵測的敵人選中你，或在視野內進入潛行。",
     "buggrabber": "在背景記錄插件發生的 Lua 錯誤，供 BugSack 顯示。",
     "bugsack": "查看錯誤訊息與發生位置，方便向插件作者回報。",
-    "skillmeter": "按技能查看傷害和治療量，可分開看寵物傷害。"
+    "details": "查看全隊即時 DPS、單場首領戰傷害與治療量，支援繁體中文。"
   }
 }
