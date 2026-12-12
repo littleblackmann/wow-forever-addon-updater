@@ -11,8 +11,9 @@ import uuid
 
 import updater as u
 
-APP_VERSION = "1.3.7"
-CATALOG_MIN_APP = "1.3.7"
+APP_VERSION = "1.3.8"
+CATALOG_MIN_APP = "1.3.8"
+MAX_CATALOG_ZIP = 48 * 1024**2  # Includes previous Hub releases for safe migrations.
 REPOSITORY = "littleblackmann/wow-forever-addon-updater"
 CACHE = u.APP / "online"
 CATALOG_TAG = "catalog"
@@ -79,7 +80,10 @@ def parse_catalog(raw: bytes, *, check_minimum=True):
             raise u.SkipUpdate("整合清單的插件欄位無效")
         if not isinstance(row["folders"], list) or len(row["folders"]) > 50:
             raise u.SkipUpdate("整合清單的模組欄位無效")
-        for name in [row["key"], row["anchor"], *row["folders"]]:
+        for index, name in enumerate([row["key"], row["anchor"], *row["folders"]]):
+            if (index == 1 and name == "!BugGrabber" and row["key"] == "buggrabber"
+                    and row["source"] == "13344/bug-grabber"):
+                continue
             if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", name):
                 raise u.SkipUpdate("整合清單含有無效資料夾")
         if not isinstance(row["label"], str) or len(row["label"]) > 100:
@@ -162,7 +166,7 @@ def sync_catalog() -> Catalog:
         CACHE.mkdir(parents=True, exist_ok=True)
         destination = CACHE / identity
         if not destination.exists():
-            payload = download(asset(data, "customizations.zip"), 30 * 1024**2, catalog["customizations"]["sha256"])
+            payload = download(asset(data, "customizations.zip"), MAX_CATALOG_ZIP, catalog["customizations"]["sha256"])
             with tempfile.TemporaryDirectory(prefix="catalog-", dir=CACHE) as tmp:
                 folder = Path(tmp) / "ready"
                 folder.mkdir()

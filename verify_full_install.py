@@ -1,5 +1,6 @@
 """Exercise real official releases against an isolated empty client, never the live game."""
 from pathlib import Path
+import hashlib
 import json
 import tempfile
 import sys
@@ -14,7 +15,14 @@ def main():
     source_packages = u.PACKAGES
     if '--existing' in sys.argv and u.FOREVER_CORE.anchor in live_folders:
         source_packages = (*source_packages, u.FOREVER_CORE)
-    live_before = u.read_live(u.ADDONS, live_folders)
+    # The aggregate install can exceed the per-package size limit. Keep the
+    # same safety checks for each folder and retain only file digests.
+    def snapshot():
+        tracked = (*live_folders, 'XiaoHeiAddonHub')
+        return {path: hashlib.sha256(data).digest()
+                for folder in tracked if (u.ADDONS / folder).is_dir()
+                for path, data in u.read_live(u.ADDONS, (folder,)).values()}
+    live_before = snapshot()
     reports = []
     with tempfile.TemporaryDirectory(prefix='空白客戶端-') as tmp:
         root = Path(tmp)
@@ -92,7 +100,7 @@ def main():
         else:
             assert u.run_updates(False, lambda *r: None, **args) == (0, 0, 0)
         print('PASS: verified plugin contents, hub, preserved baselines and idempotent check', flush=True)
-    assert live_before == u.read_live(u.ADDONS, live_folders)
+    assert live_before == snapshot()
     print('PASS: all live managed addons unchanged', flush=True)
 
 

@@ -55,6 +55,46 @@ class InstallTests(unittest.TestCase):
                                    baselines=self.baselines, backups=self.backups, running=running)
         return result, rows
 
+    def test_validate_each_allowed_text_locale_and_require_zh_tw(self):
+        toc = b"## Interface: 16001\n## Version: 1.0\nLocales\\[TextLocale].lua [AllowLoadTextLocale deDE, zhTW]\n"
+        files = {"sample/sample.toc": ("Sample/Sample.toc", toc),
+                 "sample/locales/dede.lua": ("Sample/Locales/deDE.lua", b""),
+                 "sample/locales/zhtw.lua": ("Sample/Locales/zhTW.lua", b"")}
+        u.validate_package(files, self.pkg, ("Sample",), "16001", "1.0")
+        del files["sample/locales/zhtw.lua"]
+        with self.assertRaisesRegex(u.SkipUpdate, "zhTW"):
+            u.validate_package(files, self.pkg, ("Sample",), "16001", "1.0")
+
+    def test_invalid_or_unbounded_text_locale_never_skips_file_checks(self):
+        for suffix in ("", " [AllowLoadTextLocale ]", " [AllowLoadTextLocale ../x]", " [AllowLoadTextLocale deDE,]"):
+            with self.assertRaises(u.SkipUpdate):
+                u.toc_load_files("Locales/[TextLocale].lua" + suffix)
+        self.assertEqual(u.toc_load_files("main.lua [AllowLoadGameType vanilla]"), ("main.lua",))
+
+    def test_raid_adds_forever_module_to_two_folder_install(self):
+        (self.addons / "XiaoHeiAddonHub").mkdir(parents=True)
+        pkg = next(p for p in u.PACKAGES if p.key == "dbm-raid")
+        self.assertEqual(pkg.managed_folders, ("DBM-Raids-Vanilla", "DBM-Azeroth", "DBM-Raids-Forever"))
+        self.pkg = replace(pkg, folders=("DBM-Azeroth",))
+        self.assertEqual(self.run_sample(True, *self.archive("r837"))[0][2], 0)
+        self.pkg = pkg
+        raw, release = self.archive("r841")
+        self.assertEqual(self.run_sample(True, raw, release)[0], (1, 1, 0))
+        self.assertTrue((self.addons / "DBM-Raids-Forever/main.lua").is_file())
+        self.assertEqual(self.run_sample(True, raw, release)[0], (0, 0, 0))
+
+    def test_bugsack_needs_collector_even_with_optional_load_order(self):
+        (self.addons / "XiaoHeiAddonHub").mkdir(parents=True)
+        self.pkg = next(p for p in u.PACKAGES if p.key == "bugsack")
+        raw, release = self.archive()
+        result, rows = self.run_sample(True, raw, release)
+        self.assertEqual(result[2], 1)
+        self.assertIn("!BugGrabber", rows[0][-1])
+        self.assertFalse((self.addons / "BugSack").exists())
+        (self.addons / "!BugGrabber").mkdir()
+        (self.addons / "!BugGrabber/!BugGrabber.toc").write_text("## Interface: 16001\n")
+        self.assertEqual(self.run_sample(True, raw, release)[0], (1, 1, 0))
+
     def test_folder_forms_and_wrong_client(self):
         for path in (self.game, self.game / "_forever_", self.addons, self.addons.parent):
             self.assertEqual(u.resolve_game(path), self.game)

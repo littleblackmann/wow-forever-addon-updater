@@ -119,7 +119,7 @@ PACKAGES = (
     Package("dbm-party", "DBM 五人副本", "DBM-Party-Forever", "DeadlyBossMods/DBM-Dungeons",
             rf"DBM-Dungeons-({VERSION})\.zip", ("DBM-Party-Vanilla",)),
     Package("dbm-raid", "DBM 團隊及世界首領", "DBM-Raids-Vanilla", "DeadlyBossMods/DBM-Vanilla",
-            rf"DBM-Vanilla_SoD-({VERSION})\.zip", ("DBM-Azeroth",)),
+            rf"DBM-Vanilla_(?:SoD|Forever)-({VERSION})\.zip", ("DBM-Azeroth", "DBM-Raids-Forever")),
     Package("rurutia", "露露緹婭 DBM 語音包", "DBM-VPRurutia", "1711883/dbm-voicepack-rurutia",
             rf"DBM-VPRurutia[ -]+({VERSION})\.zip"),
     Package("hunterpetinfo", "獵人寵物查詢", "ForeverHunterPetInfo", "1811105/hunterpetinfo-forever",
@@ -138,6 +138,18 @@ PACKAGES = (
             rf"ZenialWatch-({VERSION})\.zip",
             verified_file=VerifiedFile("1.60.1", 9939866, "ZenialWatch-0.8.0.zip",
                                        217860, "35af7b2ae1e68ce42be055769f6b69188661085366a4cc7610714da7b246a95d")),
+    Package("buggrabber", "錯誤記錄（BugGrabber）", "!BugGrabber", "13344/bug-grabber",
+            rf"!BugGrabber-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10148942, "!BugGrabber-v12.1.4.zip",
+                                       12167, "fc1ecfa9a7a132d5d9df283fc021ebefe793dc3e15bf40910e6b0577e8dbc3c7")),
+    Package("bugsack", "錯誤檢視（BugSack）", "BugSack", "6273/bugsack",
+            rf"BugSack-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10216370, "BugSack-v12.1.12.zip",
+                                       57077, "7801cecf470a62161ece2045e768d86b791a346fc5803dbecf1fa22b804141fc")),
+    Package("skillmeter", "技能傷害統計（SDM）", "SkillDamageMeter", "1817437/skill-damage-meter",
+            rf"SkillDamageMeter-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 9835184, "SkillDamageMeter-1.5.0.zip",
+                                       101891, "0447e2c08dcc03066a05c04e27e42eba8fc8269404662f523098eaffc4ea087d")),
 )
 
 FOREVER_CORE = Package("forevercore", "永恆共用元件（ForeverCore）", "ForeverCore", "1796337/forevercore",
@@ -325,7 +337,7 @@ def verified_release(pkg: Package, patch: str, version: str | None) -> Release |
         return None
     if (not pkg.source.split("/")[0].isdecimal() or type(item.file_id) is not int or item.file_id <= 0
             or type(item.size) is not int or not 0 < item.size <= MAX_ZIP
-            or not re.fullmatch(r"[A-Za-z0-9_.+ -]{1,200}\.zip", item.filename, re.I)
+            or not re.fullmatch(r"!?[A-Za-z0-9_.+ -]{1,200}\.zip", item.filename, re.I)
             or not re.fullmatch(r"[0-9a-f]{64}", item.sha256)):
         raise SkipUpdate("已核對的作者檔案資料無效")
     match = re.fullmatch(pkg.archive, item.filename, re.I)
@@ -514,6 +526,21 @@ def archive_folders(pkg: Package, folders: tuple[str, ...], files) -> tuple[str,
     return folders
 
 
+def toc_load_files(line: str):
+    """Check every locale promised by a conditional TOC entry, without rewriting the TOC."""
+    line = line.strip()
+    filename = re.split(r"\s+\[", line, maxsplit=1)[0].replace("\\", "/")
+    if filename.startswith("#") or not filename.lower().endswith((".lua", ".xml")):
+        return ()
+    if "[TextLocale]" not in filename:
+        return (filename,)
+    allow = re.search(r"\[AllowLoadTextLocale\s+([^\]]+)\]", line)
+    locales = [part.strip() for part in allow[1].split(",")] if allow else []
+    if not locales or any(not re.fullmatch(r"[a-z]{2}[A-Z]{2}", locale) for locale in locales):
+        raise SkipUpdate(f"無法驗證 TOC 語系載入條件 {filename}")
+    return tuple(filename.replace("[TextLocale]", locale) for locale in locales)
+
+
 def validate_package(files, pkg: Package, folders: tuple[str, ...], interface: str, version: str):
     for folder in folders:
         toc = archived_toc(files, folder)
@@ -528,8 +555,7 @@ def validate_package(files, pkg: Package, folders: tuple[str, ...], interface: s
             raise SkipUpdate("ZIP 內版本與發布版本不一致。")
         load_files = set()
         for line in toc.decode("utf-8-sig").splitlines():
-            filename = line.strip().split(" [", 1)[0].replace("\\", "/")
-            if not filename.startswith("#") and filename.lower().endswith((".lua", ".xml")):
+            for filename in toc_load_files(line):
                 load_files.add(filename.casefold())
                 if f"{folder}/{filename}".casefold() not in files:
                     raise SkipUpdate(f"{folder} 缺少 TOC 載入檔 {filename}")
@@ -697,6 +723,9 @@ def validate_dependencies(files, addons: Path, folders: tuple[str, ...]):
         if toc is None:
             raise SkipUpdate(f"套件缺少模組 {folder}")
         fields = toc_fields(toc)
+        # BugSack declares optional load order but exits without a collector.
+        if folder == "BugSack":
+            fields["RequiredDeps"] = fields.get("RequiredDeps", "") + " !BugGrabber"
         for name in ("Dependencies", "RequiredDeps"):
             for dep in re.split(r"[,\s]+", fields.get(name, "").strip()):
                 if not dep or dep.startswith("Blizzard_") or dep.casefold() in available:

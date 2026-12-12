@@ -118,6 +118,19 @@ class OnlineTests(unittest.TestCase):
         data['minimum_app'] = '99.0.0'
         with self.assertRaises(u.SkipUpdate): o.parse_catalog(json.dumps(data).encode())
 
+    def test_catalog_accepts_only_the_intended_bang_anchor(self):
+        docs, _ = self.bundle('one')
+        data = json.loads(docs['catalog.json'])
+        pkg = next(p for p in u.PACKAGES if p.key == 'buggrabber')
+        data['packages'] = [pkg.catalog_row()]
+        self.assertEqual(o.parse_catalog(json.dumps(data).encode())[1][0].anchor, '!BugGrabber')
+        self.assertIn('%21BugGrabber', u.verified_release(pkg, '1.60.1', None).url)
+        for change in ({'key': '!BugGrabber'}, {'anchor': '!Other'}, {'source': '42/other'},
+                       {'folders': ['!Other']}, {'anchor': '!BugGrabber/../Other'}):
+            data['packages'] = [dict(pkg.catalog_row(), **change)]
+            with self.assertRaises(u.SkipUpdate):
+                o.parse_catalog(json.dumps(data).encode())
+
     def test_new_translation_and_hub_update_preserve_personal_changes(self):
         one = self.sync()
         result, rows = self.install(one)
