@@ -32,6 +32,80 @@ class InstallTests(unittest.TestCase):
         self.temp.cleanup()
 
 
+    def test_raid_sources_and_game_token(self):
+        self.assertEqual(u.toc_load_files("Init_[Game].lua"), ("Init_Camelot.lua",))
+        self.assertEqual([u.verified_release(pkg, "1.60.1", None).version for pkg in u.RAID_PACKAGES],
+                         ["431.1", "12.1.7", "0.25.1"])
+        for p in u.RAID_PACKAGES:
+            self.assertIn(p, u.PACKAGES)
+            with self.assertRaises(u.SkipUpdate):
+                u.archived_version(p, b"## Version: 1.0\n## X-Curse-Project-ID: 999\n", {})
+        self.assertFalse(set(u.DBM_FOLDERS) & {p.key for p in u.PACKAGES})
+
+    def test_raid_pack_requires_compatible_bigwigs(self):
+        folder = self.addons / "BigWigs"
+        folder.mkdir(parents=True)
+        files = {"bigwigs_forever/bigwigs_forever.toc": (
+            "BigWigs_Forever/BigWigs_Forever.toc", b"## Dependencies: BigWigs\n## X-BigWigs-Minimum: 431\n")}
+        for version in ("430.9", "431.1"):
+            (folder / "BigWigs.toc").write_text("## X-Curse-Project-ID: 2382\n## Version: v" + version)
+            if version.startswith("430"):
+                with self.assertRaisesRegex(u.SkipUpdate, "431"):
+                    u.validate_dependencies(files, self.addons, ("BigWigs_Forever",))
+            else:
+                u.validate_dependencies(files, self.addons, ("BigWigs_Forever",))
+
+    def test_manual_dbm_is_not_repeatedly_removed(self):
+        self.assertFalse(u.managed_dbm(self.addons, {}))
+        folder = self.addons / "XiaoHeiAddonHub"
+        folder.mkdir(parents=True)
+        for ver in ("0.2.14", "0.2.15"):
+            (folder / "XiaoHeiAddonHub.toc").write_text("## OptionalDeps: DBM-Core, Details\n## Version: " + ver)
+            self.assertEqual(u.managed_dbm(self.addons, {}), ver == "0.2.14")
+        self.assertTrue(u.managed_dbm(self.addons, {"dbm": "old"}))
+        self.assertTrue(u.managed_dbm(self.addons, {"dbm-pending": "old"}))
+
+    def test_dbm_removal_is_guarded_and_restores_every_folder(self):
+        group = {"dbm": ("DBM-Core", "DBM-GUI")}
+        for name in group["dbm"]:
+            folder = self.addons / name
+            folder.mkdir(parents=True)
+            (folder / (name + ".toc")).write_bytes(b"## Version: 1.0\n")
+        snapshot = u.read_live(self.addons, group["dbm"])
+        tree = sorted((n, hashlib.sha256(v).hexdigest()) for n, v in snapshot.values())
+        self.baselines.mkdir()
+        archive = self.baselines / "dbm-1.0.zip"
+        archive.write_bytes(b"old")
+        known = {archive.name: (hashlib.sha256(b"old").hexdigest(),
+                                hashlib.sha256(u.json.dumps(tree).encode()).hexdigest())}
+        releases = {p.key: object() for p in u.RAID_PACKAGES}
+        def retire(running=lambda: False, release=releases):
+            u.retire_dbm(self.addons, self.baselines, self.backups, release, "16001", running)
+        with patch.object(u, "verify_replacement"), patch.object(u, "DBM_FOLDERS", group), \
+                patch.object(u, "DBM_ORIGINALS", known):
+            with self.assertRaisesRegex(u.SkipUpdate, "尚未"):
+                retire(release={})
+            extra = folder / "personal.lua"
+            extra.write_bytes(b"keep")
+            with self.assertRaisesRegex(u.SkipUpdate, "個人修改"):
+                retire()
+            extra.unlink()
+            dep = self.addons / "Dependent"
+            dep.mkdir()
+            toc = dep / "Dependent.toc"
+            toc.write_bytes(b"## RequiredDeps: DBM-Core\n")
+            with self.assertRaisesRegex(u.SkipUpdate, "仍需要"):
+                retire()
+            toc.write_bytes(b"## OptionalDeps: DBM-Core\n")
+            calls = iter((False, True))
+            with self.assertRaisesRegex(u.SkipUpdate, "已還原"):
+                retire(lambda: next(calls))
+            self.assertEqual(u.read_live(self.addons, group["dbm"]), snapshot)
+            self.assertEqual(archive.read_bytes(), b"old")
+            retire()
+            self.assertFalse(archive.exists())
+            self.assertTrue(all(not (self.addons / name).exists() for name in group["dbm"]))
+
     def test_details_forever_identity_and_release(self):
         release = u.verified_release(u.DETAILS, "1.60.1", None)
         toc = b"## X-Curse-Project-ID: 61284\n## Version: #Details.20261210.15472.172\n"
@@ -133,7 +207,9 @@ class InstallTests(unittest.TestCase):
 
     def test_raid_adds_forever_module_to_two_folder_install(self):
         (self.addons / "XiaoHeiAddonHub").mkdir(parents=True)
-        pkg = next(p for p in u.PACKAGES if p.key == "dbm-raid")
+        # Historical catalog entries remain supported by the updater.
+        pkg = u.Package("dbm-raid", "DBM", "DBM-Raids-Vanilla", "DeadlyBossMods/DBM-Vanilla",
+                        r"DBM-Vanilla_Forever-(r\d+)\.zip", ("DBM-Azeroth", "DBM-Raids-Forever"))
         self.assertEqual(pkg.managed_folders, ("DBM-Raids-Vanilla", "DBM-Azeroth", "DBM-Raids-Forever"))
         self.pkg = replace(pkg, folders=("DBM-Azeroth",))
         self.assertEqual(self.run_sample(True, *self.archive("r837"))[0][2], 0)

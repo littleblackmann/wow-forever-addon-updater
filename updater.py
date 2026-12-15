@@ -81,6 +81,62 @@ ATLASLOOT_FOREVER = Package("atlasloot", "AtlasLoot Forever", "AtlasLootClassic"
                              ("Collections", "Crafting", "Data", "DungeonsAndRaids", "Factions", "Options", "PvP"))))
 
 
+BIGWIGS = Package(
+    "bigwigs", "首領警報（BigWigs）", "BigWigs", "2382/bigwigs", rf"BigWigs-({VERSION})\.zip",
+    ("BigWigs_Core", "BigWigs_Plugins", "BigWigs_Options"),
+    VerifiedFile("1.60.1", 10298737, "BigWigs-v431.1.zip", 4676141,
+                 "302012c1f60aaf88e9c63830e3bc6157031076dd5655e30c9de212ec387df3d6"),
+)
+BIGWIGS_FOREVER = Package(
+    "bigwigs-forever", "永恆團本（BigWigs）", "BigWigs_Forever", "1863778/bigwigs-forever",
+    rf"BigWigs_Forever-({VERSION})-forever\.zip", (),
+    VerifiedFile("1.60.1", 10321074, "BigWigs_Forever-v12.1.7-forever.zip", 66363,
+                 "8f00b3154e0a2403931ad018bb7a54a2be06dfeccf3717a05739b47fc42c4931"),
+)
+KAZ_BOSS_TIMERS = Package(
+    "kazboss", "職責提示（Kaz）", "KazBossTimers", "1866257/kazbosstools",
+    rf"KazBossTimers-({VERSION})\.zip", (),
+    VerifiedFile("1.60.1", 10315362, "KazBossTimers-0.25.1.zip", 2261743,
+                 "f8e0d24f9e15f24259483fc7977464da3b2ab947d490436221e1331a87eda4ec"),
+)
+RAID_PACKAGES = (BIGWIGS, BIGWIGS_FOREVER, KAZ_BOSS_TIMERS)
+
+# Retire only recognized originals. Never use live content as a pristine baseline.
+DBM_FOLDERS = {
+    "dbm": ("DBM-Core", "DBM-GUI", "DBM-StatusBarTimers", "DBM-VPVEM"),
+    "dbm-party": ("DBM-Party-Forever", "DBM-Party-Vanilla"),
+    "dbm-raid": ("DBM-Raids-Vanilla", "DBM-Azeroth", "DBM-Raids-Forever"),
+    "rurutia": ("DBM-VPRurutia",),
+}
+# Original ZIP and installed-file SHA-256. No local settings are packaged.
+DBM_ORIGINALS = {
+    "dbm-12.1.21.zip": (
+        "cfb5c4d297d0f055f6305de9c323478f44b7d38a2adbfb8bc964564cac340be6",
+        "553f5b2f10265fdfe3b9d2404a6ccb862afc426b3b645e6db4570df92914cc3e",
+    ),
+    "dbm-12.1.30.zip": (
+        "7cf9b0a0b6cde5804b8fe8b3e9a4db0e450042d591ce44b6c0f7d206093e50e3",
+        "bdf55b79192628feaef2450bcfc2b9968732c3aabaa87e9f82b6dc5b3abc134b",
+    ),
+    "dbm-party-r275.zip": (
+        "b890dc831db0f2b33cef5146786706f343c34e59236f1944246927ca43cd0861",
+        "5a98d1fbec2b61a5f9d0339999b9561b60140e0b9ab9ff099cd6ab95fe0bea15",
+    ),
+    "dbm-raid-r841.zip": (
+        "dea0368273c4bbd0525caed6d562081d095421e7b62cb1d21eac68bb13fff272",
+        "977ef31fd35aaafd6cfeaccbc8598b6fd66c92e9c862803e97b96f2623a9480d",
+    ),
+    "dbm-raid-r844.zip": (
+        "1b0e1ba8ed19913bf6e8bc491591ff5d91b7b9a7c74a3e5913261d774f993c04",
+        "7fe4aaab60b8c8c2e48fad6b0610810d8172a26abd0ed6d9406cb5ea8e54caf5",
+    ),
+    "rurutia-1.4.7.zip": (
+        "6b403d0bb0793edd166e6e821c1fb99f417fac5be7f23ae5003806d48fed8789",
+        "410520202c6316d9466940cd3710b518e7293f0a53057cd66bfe2b5c10bc0bf8",
+    ),
+}
+
+
 DETAILS = Package(
     "details", "戰鬥統計（Details!）", "Details", "61284/details",
     r"Details-Details\.(\d{8}\.\d+\.\d+)\.zip",
@@ -126,14 +182,7 @@ PACKAGES = (
             rf"MinimapButtonDrawer-?({VERSION})\.zip"),
     Package("training", "技能學習清單（永恆分支）", "WhatsTraining", "1701676/project-1701676",
             rf"WhatsTraining-({VERSION})\.zip"),
-    Package("dbm", "DBM 核心", "DBM-Core", "DeadlyBossMods/DeadlyBossMods", rf"DBM-Core-({VERSION})\.zip",
-            ("DBM-GUI", "DBM-StatusBarTimers", "DBM-VPVEM")),
-    Package("dbm-party", "DBM 五人副本", "DBM-Party-Forever", "DeadlyBossMods/DBM-Dungeons",
-            rf"DBM-Dungeons-({VERSION})\.zip", ("DBM-Party-Vanilla",)),
-    Package("dbm-raid", "DBM 團隊及世界首領", "DBM-Raids-Vanilla", "DeadlyBossMods/DBM-Vanilla",
-            rf"DBM-Vanilla_(?:SoD|Forever)-({VERSION})\.zip", ("DBM-Azeroth", "DBM-Raids-Forever")),
-    Package("rurutia", "露露緹婭 DBM 語音包", "DBM-VPRurutia", "1711883/dbm-voicepack-rurutia",
-            rf"DBM-VPRurutia[ -]+({VERSION})\.zip"),
+    *RAID_PACKAGES,
     Package("hunterpetinfo", "獵人寵物查詢", "ForeverHunterPetInfo", "1811105/hunterpetinfo-forever",
             rf"ForeverHunterPetInfo-({VERSION})-forever\.zip"),
     Package("levelingbis", "練等裝備推薦", "ForeverLevelingBiS", "1719370/forever-leveling-bis",
@@ -260,6 +309,10 @@ def toc_names(folder: str):
 def package_version(pkg: Package, toc: bytes, read_file: Callable[[str], bytes]) -> str:
     fields = toc_fields(toc)
     value = fields.get("Version", "")
+    for raid in RAID_PACKAGES:
+        if pkg.key == raid.key and (pkg.source != raid.source or pkg.anchor != raid.anchor
+                                    or fields.get("X-Curse-Project-ID") != raid.source.split("/")[0]):
+            raise SkipUpdate(f"{raid.label} 的作者專案不符。")
     if pkg.key == "details":
         match = re.fullmatch(r"#Details\.(\d{8}\.\d+\.\d+)", value)
         if not match or fields.get("X-Curse-Project-ID") != "61284":
@@ -548,6 +601,8 @@ def toc_load_files(line: str):
     filename = re.split(r"\s+\[", line, maxsplit=1)[0].replace("\\", "/")
     if filename.startswith("#") or not filename.lower().endswith((".lua", ".xml")):
         return ()
+    # WoW Forever expands the client-specific token using the Camelot suffix.
+    filename = filename.replace("[Game]", "Camelot")
     if "[TextLocale]" not in filename:
         return (filename,)
     allow = re.search(r"\[AllowLoadTextLocale\s+([^\]]+)\]", line)
@@ -740,6 +795,12 @@ def validate_dependencies(files, addons: Path, folders: tuple[str, ...]):
             raise SkipUpdate(f"套件缺少模組 {folder}")
         fields = toc_fields(toc)
         # BugSack declares optional load order but exits without a collector.
+        if folder == "BigWigs_Forever":
+            minimum = fields.get("X-BigWigs-Minimum", "")
+            if not minimum.isdecimal() or "BigWigs" not in re.split(r"[,\s]+", fields.get("Dependencies", "")):
+                raise SkipUpdate("永恆團本包缺少 BigWigs 版本需求。")
+            if not (addons / "BigWigs").is_dir() or version_order(installed_version(addons, BIGWIGS)) < version_order(minimum):
+                raise SkipUpdate(f"永恆團本包需要 BigWigs {minimum} 以上。")
         if folder == "BugSack":
             fields["RequiredDeps"] = fields.get("RequiredDeps", "") + " !BugGrabber"
         for name in ("Dependencies", "RequiredDeps"):
@@ -970,6 +1031,77 @@ def verify_replacement(pkg, replacement, addons, baselines, interface):
         raise SkipUpdate(f"{pkg.label}缺少檔案。")
 
 
+def managed_dbm(addons, state):
+    """An older integrated Hub or the old catalog state identifies an upgrade."""
+    if any(key in state for key in (*DBM_FOLDERS, "dbm-pending")):
+        return True
+    try:
+        fields = toc_fields(installed_toc(addons, "XiaoHeiAddonHub"))
+        return ("DBM-Core" in re.split(r"[,\s]+", fields.get("OptionalDeps", ""))
+                and version_order(fields.get("Version", "")) < version_order("0.2.15"))
+    except (OSError, SkipUpdate, UnicodeError):
+        return False
+
+
+def retire_dbm(addons, baselines, backups, releases, interface, running):
+    """Move the whole recognized DBM set together, then recheck before cleanup."""
+    for package in RAID_PACKAGES:
+        if package.key not in releases:
+            raise SkipUpdate("新團本插件尚未全部驗證，已保留 DBM。")
+        verify_replacement(package, releases[package.key], addons, baselines, interface)
+    paths, originals, archives = [], {}, {}
+    for key, folders in DBM_FOLDERS.items():
+        paths_in_group = [addons / name for name in folders]
+        if not any(path.exists() for path in paths_in_group):
+            continue
+        for path in paths_in_group:
+            if path.exists():
+                assert_plain(path)
+            if not path.is_dir() or path.resolve().parent != addons.resolve():
+                raise SkipUpdate("DBM 模組不完整或路徑不符，已保留。")
+        live = read_live(addons, folders)
+        version = version_name(toc_fields(installed_toc(addons, folders[0])).get("Version", ""))
+        archive = baselines / f"{key}-{version}.zip"
+        known = DBM_ORIGINALS.get(archive.name)
+        tree = sorted((path, hashlib.sha256(data).hexdigest()) for path, data in live.values())
+        if not known or hashlib.sha256(json.dumps(tree).encode()).hexdigest() != known[1]:
+            raise SkipUpdate("DBM 版本未收錄或有個人修改，已保留全套。")
+        if archive.exists():
+            assert_plain(archive)
+            if hashlib.sha256(archive.read_bytes()).hexdigest() != known[0]:
+                raise SkipUpdate("DBM 原版 ZIP 不符，已保留全套。")
+            archives[archive] = known[0]
+        paths.extend(paths_in_group)
+        originals.update(live)
+    if not paths:
+        return
+    check_retirement_deps(addons, paths, "DBM")
+    backups.mkdir(parents=True, exist_ok=True)
+    assert_plain(backups)
+    if running():
+        raise SkipUpdate("遊戲已開啟，已保留 DBM。")
+    stage = backups / f"DBM-{uuid.uuid4().hex}"
+    stage.mkdir()
+    moved = []
+    try:
+        for path in [*paths, *archives]:
+            assert_plain(path)
+            path.rename(stage / path.name)
+            moved.append(path)
+        if read_live(stage, tuple(path.name for path in paths)) != originals or any(
+                hashlib.sha256((stage / path.name).read_bytes()).hexdigest() != digest
+                for path, digest in archives.items()):
+            raise SkipUpdate("DBM 檔案在移除期間變動，已還原。")
+        if running():
+            raise SkipUpdate("遊戲已開啟，已還原 DBM。")
+    except Exception:
+        for path in reversed(moved):
+            (stage / path.name).rename(path)
+        stage.rmdir()
+        raise
+    delete_replaced_file(stage, backups, True)
+
+
 def retire_skill_meter(addons, baselines, backups, replacement, interface, running):
     """Remove only the unmodified 1.5.0 files, even when a fresh manager has no baseline."""
     verify_replacement(DETAILS, replacement, addons, baselines, interface)
@@ -1083,9 +1215,10 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
             raise SkipUpdate("整合版本紀錄損壞，請手動檢查")
     else:
         state = {}
-    def record(key):
+    def record(key=None):
         if catalog is not None and catalog.identity is not None:
-            state[key] = catalog.identity
+            if key is not None:
+                state[key] = catalog.identity
             pending = state_file.with_name(f".{uuid.uuid4().hex}.tmp")
             pending.write_text(json.dumps(state), encoding="utf-8")
             pending.replace(state_file)
@@ -1101,6 +1234,22 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     and (addons / "SkillDamageMeter").is_dir())
     if retire_meter:
         tracked.add("skilldamagemeter")
+    dbm_names = {name.casefold() for folders in DBM_FOLDERS.values() for name in folders}
+    replace_dbm = (all(p in planned for p in RAID_PACKAGES) and dbm_names.isdisjoint(tracked)
+                   and any((addons / name).exists() for folders in DBM_FOLDERS.values() for name in folders)
+                   and managed_dbm(addons, state))
+    if replace_dbm:
+        tracked.update(dbm_names)
+        # The old Hub may be upgraded even when an author download fails.
+        if apply and not any(key in state for key in DBM_FOLDERS):
+            record("dbm-pending")
+    elif (apply and all(p in planned for p in RAID_PACKAGES) and dbm_names.isdisjoint(tracked)
+          and any(key in state for key in (*DBM_FOLDERS, "dbm-pending"))
+          and not any((addons / name).exists() for folders in DBM_FOLDERS.values() for name in folders)):
+        for key in (*DBM_FOLDERS, "dbm-pending"):
+            state.pop(key, None)
+        record()
+    raid_releases = {}
     details_release = None
     dungeon_release = None
     for folder in sorted(addons.iterdir() if addons.is_dir() else [], key=lambda path: path.name.casefold()):
@@ -1143,6 +1292,8 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                         dungeon_release = release
                     if retire_meter and pkg == DETAILS and latest == current:
                         details_release = release
+                    if replace_dbm and pkg in RAID_PACKAGES and latest == current:
+                        raid_releases[pkg.key] = release
                     status = "已符合整合清單核對版" if release.from_verified_file else "已是最新"
                     report(pkg.label, current, latest, status if latest == current else "保留較新本機版本")
                     continue
@@ -1168,6 +1319,8 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     dungeon_release = release
                 if retire_meter and pkg == DETAILS:
                     details_release = release
+                if replace_dbm and pkg in RAID_PACKAGES:
+                    raid_releases[pkg.key] = release
                 updated += 1
                 retained = []
                 cleanup = [(backup, backups, True)] if backup else []
@@ -1193,6 +1346,7 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                 report(pkg.label, current or "未安裝", latest, f"保留現況｜{process_error(exc)}")
     hub = addons / "XiaoHeiAddonHub"
     hub_changed = catalog is not None and catalog.identity is not None and state.get("hub") != catalog.identity
+    hub_ready = False
     try:
         newer_hub = hub_changed and hub.is_dir() and hub_is_newer(addons, catalog.customizations)
         if newer_hub:
@@ -1215,9 +1369,27 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                         report("小黑插件總入口", "已安裝", "整合版本", f"已更新｜舊檔未能完整刪除：{backup}")
                         return updated, available, skipped
             report("小黑插件總入口", "已安裝" if hub_changed else "未安裝", "整合版本", "已同步" if apply else "可安裝／同步")
+        hub_ready = True
     except Exception as exc:
         skipped += 1
         report("小黑插件總入口", "未安裝", "內附版本", f"未安裝｜{process_error(exc)}")
+    if replace_dbm:
+        available += 1
+        result = "驗證新團本插件後移除已辨識的 DBM 原版"
+        if apply:
+            try:
+                if not hub_ready:
+                    raise SkipUpdate("總入口尚未同步，已保留 DBM。")
+                retire_dbm(addons, baselines, backups, raid_releases, interface, running)
+                for key in (*DBM_FOLDERS, "dbm-pending"):
+                    state.pop(key, None)
+                record("bigwigs")
+                updated += 1
+                result = "已移除 DBM 及附屬模組，保留角色設定"
+            except Exception as exc:
+                skipped += 1
+                result = f"未完成移除｜{process_error(exc)}"
+        report("DBM 與語音包", "已安裝", "改用 BigWigs", result)
     if retire_meter:
         available += 1
         result = "Details! 驗證後移除舊版原檔"

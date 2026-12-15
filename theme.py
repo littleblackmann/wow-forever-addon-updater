@@ -61,7 +61,7 @@ class Theme:
         lower=name.lower()
         key=('quest' if 'questie' in lower or '任務助手' in lower else
              'loot' if 'atlas' in lower else 'combat' if 'threat' in lower or '仇恨' in lower else
-             'dbm' if 'dbm' in lower else 'map' if 'map' in lower or '地圖' in lower or '路線' in lower else 'utility')
+             'dbm' if any(x in lower for x in ('dbm', 'bigwigs', 'kaz')) else 'map' if 'map' in lower or '地圖' in lower or '路線' in lower else 'utility')
         return self.badges[key]
 
 
