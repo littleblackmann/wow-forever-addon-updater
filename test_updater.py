@@ -35,9 +35,11 @@ class InstallTests(unittest.TestCase):
     def test_raid_sources_and_game_token(self):
         self.assertEqual(u.toc_load_files("Init_[Game].lua"), ("Init_Camelot.lua",))
         self.assertEqual([u.verified_release(pkg, "1.60.1", None).version for pkg in u.RAID_PACKAGES],
-                         ["431.1", "12.1.7", "0.25.1"])
+                         ["1.2.8", "2.9.6"])
         for p in u.RAID_PACKAGES:
             self.assertIn(p, u.PACKAGES)
+        for p in u.LEGACY_RAID_PACKAGES:
+            self.assertNotIn(p, u.PACKAGES)
             with self.assertRaises(u.SkipUpdate):
                 u.archived_version(p, b"## Version: 1.0\n## X-Curse-Project-ID: 999\n", {})
         self.assertFalse(set(u.DBM_FOLDERS) & {p.key for p in u.PACKAGES})

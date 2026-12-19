@@ -71,4 +71,41 @@ class PublishingTests(unittest.TestCase):
         self.assertFalse(output.exists())
 
 
+class HubLoadOrderTests(unittest.TestCase):
+    def test_hub_uses_one_raid_announcer(self):
+        hub = Path(__file__).resolve().parent / "customizations" / "hub.zip"
+        files = u.read_zip(hub, ("XiaoHeiAddonHub",))
+        fields = u.toc_fields(u.archived_toc(files, "XiaoHeiAddonHub"))
+        deps = set()
+        for key in ("OptionalDeps", "Dependencies", "RequiredDeps", "Dep"):
+            deps.update(fields.get(key, "").replace(",", " ").casefold().split())
+        routes = files["xiaoheiaddonhub/routes.lua"][1].decode("utf-8")
+        for pkg in u.LEGACY_RAID_PACKAGES:
+            self.assertNotIn(pkg.anchor.casefold(), deps)
+            self.assertNotIn(pkg.anchor, routes)
+        for pkg, command in ((u.RURUTIA_COMBAT, "RSAC"), (u.DUNGEON_NAV, "DUNGEONNAV")):
+            self.assertIn(pkg.anchor.casefold(), deps)
+            self.assertIn(f'slash="{command}"', routes)
+
+
+    def test_dungeon_alerts_use_author_sources_and_hub_commands(self):
+        hub = Path(__file__).resolve().parent / "customizations" / "hub.zip"
+        files = u.read_zip(hub, ("XiaoHeiAddonHub",))
+        deps = u.toc_fields(u.archived_toc(files, "XiaoHeiAddonHub"))["OptionalDeps"].replace(",", " ").split()
+        routes = files["xiaoheiaddonhub/routes.lua"][1].decode("utf-8")
+        for pkg, source, command in (
+            (u.FOREVER_BOSS_FRAMES, "1820854/forever-boss-frames", "FOREVERBOSSFRAMES"),
+            (u.GTFO, "20697/gtfo", "GTFO"),
+        ):
+            with self.subTest(addon=pkg.anchor):
+                self.assertEqual(pkg.source, source)
+                self.assertIn(pkg, u.PACKAGES)
+                self.assertIsNotNone(u.verified_release(pkg, "1.60.1", None))
+                self.assertEqual(deps.count(pkg.anchor), 1)
+                line = next(row for row in routes.splitlines() if row.strip().startswith(pkg.anchor + " = "))
+                for token in ('area="battle"', f'slash="{command}"', 'argument="test"', 'settings="options"'):
+                    self.assertIn(token, line)
+        self.assertEqual(u.toc_names("GTFO")[1], "GTFO_Camelot.toc")
+
+
 if __name__=='__main__':unittest.main()

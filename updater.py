@@ -74,7 +74,9 @@ class Package:
 
 
 DUNGEON_JOURNAL = Package("dungeonjournal", "副本手冊（DungeonJournal）", "ForeverDungeonJournal",
-                          "1707971/dungeonjournal", rf"(?:Forever)?DungeonJournal-?({VERSION})\.zip")
+                          "1707971/dungeonjournal", rf"(?:Forever)?DungeonJournal-?({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10431918, "DungeonJournal3.0.13.zip", 45089847,
+                                       "4c2e3992feae78f197d88d57275bb96cd7c2deb13d2efc9f9f5a0a3a3abded00"))
 ATLASLOOT_FOREVER = Package("atlasloot", "AtlasLoot Forever", "AtlasLootClassic", "1422985/atlasloot-forever",
                             rf"AtlasLoot-Classic-Forever-({VERSION})-\d+-\d+\.zip",
                             ("AtlasBIStooltips", *(f"AtlasLootClassic_{suffix}" for suffix in
@@ -99,7 +101,34 @@ KAZ_BOSS_TIMERS = Package(
     VerifiedFile("1.60.1", 10315362, "KazBossTimers-0.25.1.zip", 2261743,
                  "f8e0d24f9e15f24259483fc7977464da3b2ab947d490436221e1331a87eda4ec"),
 )
-RAID_PACKAGES = (BIGWIGS, BIGWIGS_FOREVER, KAZ_BOSS_TIMERS)
+LEGACY_RAID_PACKAGES = (BIGWIGS, BIGWIGS_FOREVER, KAZ_BOSS_TIMERS)
+RURUTIA_COMBAT = Package(
+    "rurutia-combat", "露露團本語音", "RurutiaSA_Combat", "1721754/rurutiasa-combat",
+    rf"RurutiaSA_Combat-({VERSION})-forever\.zip",
+    verified_file=VerifiedFile("1.60.1", 10420360, "RurutiaSA_Combat-v1.2.8-forever.zip", 3343403,
+                               "e71d391d9614cdef82111ad319a584931d8ea0b0826d6eac9ecb0e0e11df246b"),
+)
+DUNGEON_NAV = Package(
+    "dungeonnav", "副本地圖導航", "DungeonNav", "1833468/dungeon-maps-navigation",
+    rf"DungeonNav-({VERSION})\.zip",
+    verified_file=VerifiedFile("1.60.1", 10423214, "DungeonNav-2.9.6.zip", 29509028,
+                               "e86ec286287f5c2b8ad33c7008b18119bbdc91e43aab46116ef3acd70d876279"),
+)
+RAID_PACKAGES = (RURUTIA_COMBAT, DUNGEON_NAV)
+
+
+FOREVER_BOSS_FRAMES = Package(
+    "foreverbossframes", "首領施法提示（FBF）", "ForeverBossFrames", "1820854/forever-boss-frames",
+    rf"ForeverBossFrames-({VERSION})\.zip",
+    verified_file=VerifiedFile("1.60.1", 10362187, "ForeverBossFrames-0.1.45.zip", 5028242,
+                               "b89f437a1bbf7a99ea740f306b7b20e1f4c96635df46c06c2d2ebe2f8222ff2c"),
+)
+GTFO = Package(
+    "gtfo", "危險區域警示（GTFO）", "GTFO", "20697/gtfo", rf"GTFO-({VERSION})\.zip",
+    verified_file=VerifiedFile("1.60.1", 10257625, "GTFO-6.13.zip", 496446,
+                               "37b51d2ac6f36aa014c3fdd3c59e45eb771d09d65c13d1f6a55474efcb4403b2"),
+)
+DUNGEON_ALERTS = (FOREVER_BOSS_FRAMES, GTFO)
 
 # Retire only recognized originals. Never use live content as a pristine baseline.
 DBM_FOLDERS = {
@@ -149,52 +178,105 @@ DETAILS = Package(
 SKILL_METER_TREE = "e3a2f53801ffacd68ed6c604c4e25e5e29b1fb41274e20c684a22af3c68b27c5"
 SKILL_METER_ZIP = "0447e2c08dcc03066a05c04e27e42eba8fc8269404662f523098eaffc4ea087d"
 
+FOREVER_BULK_BUY = Package(
+    "foreverbulkbuy", "商人批量購買（Forever Bulk Buy）", "ForeverBulkBuy", "1746595/forever-bulk-buy",
+    rf"ForeverBulkBuy-({VERSION})\.zip",
+    verified_file=VerifiedFile("1.60.1", 9192504, "ForeverBulkBuy-1.0.zip", 49689,
+                               "25c6cffb0d0d0e7837bb24563e9bf6cc2eaad4cafd075733c941bf88b4295fa1"),
+)
+
 PACKAGES = (
-    Package("platynator", "怪物名條（Platynator）", "Platynator", "1361299/platynator", rf"Platynator-({VERSION})\.zip"),
-    Package("rarescanner", "稀有與寶箱提醒（RareScanner）", "RareScanner", "84208/rarescanner", rf"RareScanner_FOREVER_({VERSION})\.zip"),
-    Package("gathermate", "採集地點紀錄（GatherMate2）", "GatherMate2", "26120/gathermate2", rf"GatherMate2-({VERSION})\.zip"),
-    Package("syndicator", "背包物品資料庫（Syndicator）", "Syndicator", "988370/syndicator", rf"Syndicator-({VERSION})\.zip"),
-    Package("baganator", "背包整理（Baganator）", "Baganator", "914482/baganator", rf"Baganator-({VERSION})\.zip"),
-    Package("auctionator", "拍賣助手（Auctionator）", "Auctionator", "6124/auctionator", rf"Auctionator-({VERSION})\.zip"),
-    Package("leatrixplus", "便利功能（Leatrix Plus）", "Leatrix_Plus", "94855/leatrix-plus", rf"Leatrix_Plus-({VERSION})-forever\.zip"),
+    Package("platynator", "怪物名條（Platynator）", "Platynator", "1361299/platynator", rf"Platynator-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10254176, "Platynator-556.zip", 1470447,
+                                       "807ae434be72f759073f285085b53f4b663cc2169bfa5008821216baeee8b208")),
+    Package("rarescanner", "稀有與寶箱提醒（RareScanner）", "RareScanner", "84208/rarescanner", rf"RareScanner_FOREVER_({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10414050, "RareScanner_FOREVER_1.60.1.24.zip", 11898386,
+                                       "98d57ab4618ffee891b9a83c2120e2e602aa807ee221caf12af3f26bbe40a25e")),
+    Package("gathermate", "採集地點紀錄（GatherMate2）", "GatherMate2", "26120/gathermate2", rf"GatherMate2-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10245933, "GatherMate2-1.52.8.zip", 1452962,
+                                       "9c773b814b579fd1b02ff19be9dedfa41f99a21f8e67ce55e80149b2a59054e9")),
+    Package("syndicator", "背包物品資料庫（Syndicator）", "Syndicator", "988370/syndicator", rf"Syndicator-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10138508, "Syndicator-295.zip", 108215,
+                                       "edb34dbb50386ad5d07672a92c0e3aa962c27f44872e38acd222a17481ad975d")),
+    Package("baganator", "背包整理（Baganator）", "Baganator", "914482/baganator", rf"Baganator-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10393956, "Baganator-875.zip", 442964,
+                                       "6cf86016c0f3ba0cd0210763eb65b28aa1c179bb868f496d31e459283d0ff0d2")),
+    Package("auctionator", "拍賣助手（Auctionator）", "Auctionator", "6124/auctionator", rf"Auctionator-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10356071, "Auctionator-360.zip", 833701,
+                                       "2a9746f8225db5908cdc5c486ba1b8f929785bbbb0857dbf7e56d05649103ae5")),
+    FOREVER_BULK_BUY,
+    Package("leatrixplus", "便利功能（Leatrix Plus）", "Leatrix_Plus", "94855/leatrix-plus", rf"Leatrix_Plus-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10434510, "Leatrix_Plus-1.60.45-forever.zip", 1078404,
+                                       "382239081ef0504a09c787856e9d153e261e6495ecf49189e1b8723d4fa4ebea")),
     Package("quickchannels", "聊天頻道快捷列（QuickChannels）", "QuickChannels", "itsindolence/quickchannelswow",
             rf"QuickChannels-v?({VERSION})\.zip"),
-    Package("dialogueui", "任務對話介面（Dialogue UI）", "DialogueUI", "989270/dialogueui", rf"DialogueUI-({VERSION})\.zip"),
-    Package("lueur", "Lueur", "Lueur", "1732324/lueur", rf"Lueur-({VERSION})\.zip"),
+    Package("dialogueui", "任務對話介面（Dialogue UI）", "DialogueUI", "989270/dialogueui", rf"DialogueUI-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 9666149, "DialogueUI-1.0.7-d.zip", 9983254,
+                                       "e63b91680993887940dac0dac8d04fcb766da0a1683ed35aad4b2764511660d7")),
+    Package("lueur", "Lueur", "Lueur", "1732324/lueur", rf"Lueur-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10084248, "Lueur-2.2.1.zip", 446407,
+                                       "f6469bb7fc2ad34ed0c85d4f91e8b5aa7eaafcc495c79a60f0777aeb10b5dc6f")),
     DUNGEON_JOURNAL,
     Package("threat", "仇恨值監控（ThreatClassic2）", "ThreatClassic2", "355497/threatclassic2",
-            rf"ThreatClassic2-({VERSION})-forever\.zip"),
+            rf"ThreatClassic2-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 9869354, "ThreatClassic2-2.80-forever.zip", 4478474,
+                                       "87ccae078cc42252f1550f6a8df75965816f08a5346ed4b86ef7daeb4451e7e4")),
     Package("questiedb", "路線地點資料庫（QuestieDB）", "QuestieDB", "1696795/questiedb",
-            rf"QuestieDB-({VERSION})-Forever\.zip"),
+            rf"QuestieDB-({VERSION})-Forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10323909, "QuestieDB-1.1.15-Forever.zip", 8443078,
+                                       "a2104e3601f148c309cff45fcc60e0595987d54acfc8a30b87ee355ea58d0a1c")),
     Package("questie", "任務助手（Questie）", "Questie", "334372/questie",
-            rf"Questie-({VERSION})\.zip"),
+            rf"Questie-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10365101, "Questie-v12.21.0.zip", 2600502,
+                                       "d6f5c2d4f3de70a8bff645ac86f31257415fb607ca0c8a9e1068d34e25e9e623")),
     Package("bbf", "BetterBlizzFrames", "BetterBlizzFrames", "940950/betterblizzframes",
-            rf"BetterBlizzFrames-({VERSION})\.zip"),
+            rf"BetterBlizzFrames-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10064331, "BetterBlizzFrames-v2.2.5.zip", 7803911,
+                                       "8637a54aaa02acb3f17d8390427afcaa46cd0188b767644af78a8234c1d51ff2")),
     Package("sparkles", "任務戰利品閃光", "ForeverLootSparkles", "1729017/forever-loot-sparkles",
-            rf"ForeverLootSparkles-({VERSION})-forever\.zip"),
+            rf"ForeverLootSparkles-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10031239, "ForeverLootSparkles-v2.2.0-forever.zip", 28288,
+                                       "b546e46b0bc1c70c6bfd506678f1ac7e82fe1be8814e0aeba9d06d7fac437aec")),
     Package("shortest", "最短路線", "ShortestPathForever", "1708599/shortest-path-forever",
-            rf"ShortestPathForever-({VERSION})-forever\.zip", ("ForeverCore",)),
+            rf"ShortestPathForever-({VERSION})-forever\.zip", ("ForeverCore",),
+            verified_file=VerifiedFile("1.60.1", 10329429, "ShortestPathForever-v1.59.5-forever.zip", 25594799,
+                                       "794be65c7e118d255bd668b55901d48fcdfbddd9539c5830f564db43a4507a8b")),
     Package("leatrix", "Leatrix Maps", "Leatrix_Maps", "298842/leatrix-maps",
-            rf"Leatrix_Maps-({VERSION})-forever\.zip"),
+            rf"Leatrix_Maps-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10396912, "Leatrix_Maps-1.60.44-forever.zip", 32735753,
+                                       "5bc637af491e7cd8de92d0f1b4b189beb03a5b6c676de3c9c8f0b646b8b76644")),
     Package("zone", "永恆地區資訊", "ZoneInfoForever", "1703102/zone-info-forever",
-            rf"ZoneInfoForever-({VERSION})\.zip"),
+            rf"ZoneInfoForever-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10085517, "ZoneInfoForever-1.11.3.zip", 96275,
+                                       "cbc1eea712ab604577f4ad86df91f31ce02827de38822bbdc10f6ba4a4518e2c")),
     Package("drawer", "小地圖按鈕收納", "MinimapButtonDrawer", "1744034/minimap-button-drawer",
-            rf"MinimapButtonDrawer-?({VERSION})\.zip"),
+            rf"MinimapButtonDrawer-?({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 9742123, "MinimapButtonDrawer1.5.0.zip", 39651,
+                                       "78f32635ce87f231ae356c65d9edb8aca9fe4fa15ebdd3533879462ecb31698e")),
     Package("training", "技能學習清單（永恆分支）", "WhatsTraining", "1701676/project-1701676",
-            rf"WhatsTraining-({VERSION})\.zip"),
+            rf"WhatsTraining-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 9050658, "WhatsTraining-1.1.1.zip", 57758,
+                                       "687f2b648afb3795e5b5651af05f2ac6af9355ed42114fe319fd77121668d0ab")),
     *RAID_PACKAGES,
+    *DUNGEON_ALERTS,
     Package("hunterpetinfo", "獵人寵物查詢", "ForeverHunterPetInfo", "1811105/hunterpetinfo-forever",
-            rf"ForeverHunterPetInfo-({VERSION})-forever\.zip"),
+            rf"ForeverHunterPetInfo-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 9664304, "ForeverHunterPetInfo-v1.1.0-forever.zip", 190723,
+                                       "5674e3733b56552997cca76dbdac24debc67013cf12ba62ea78bcbe9326381c4")),
     Package("levelingbis", "練等裝備推薦", "ForeverLevelingBiS", "1719370/forever-leveling-bis",
-            rf"ForeverLevelingBiS-({VERSION})-forever\.zip"),
+            rf"ForeverLevelingBiS-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10430210, "ForeverLevelingBiS-v1.20.0-forever.zip", 7275856,
+                                       "cd394043d5393baffd41db8793876ef4e24828b6e8ac58eb5e6432e4b95ff1d4")),
     Package("plg", "專業技能升級指南（PLG）", "ProfessionLevelingGuide", "1682685/plg-profession-leveling-guide",
-            rf"ProfessionLevelingGuide-({VERSION})\.zip"),
+            rf"ProfessionLevelingGuide-({VERSION})\.zip",
+            verified_file=VerifiedFile("1.60.1", 10249253, "ProfessionLevelingGuide-v2.9.1.zip", 690092,
+                                       "313c3f809920834cd3d969013642ce8f7a9cff189561ecaa59a1687694ff3874")),
     Package("capping", "戰場計時（Capping）", "Capping", "BigWigsMods/Capping",
             rf"Capping-({VERSION})\.zip", ("Capping_Options",)),
     Package("bgenemies", "戰場敵人名單", "BattlegroundsEnemies", "1843814/battlegrounds-enemies",
             rf"BattlegroundsEnemies_Forever_1\.60\.1_({VERSION})\.zip",
-            verified_file=VerifiedFile("1.60.1", 10092856, "BattlegroundsEnemies_Forever_1.60.1_0.6.3.zip",
-                                       14728, "f0794e75916f12389350542d9ce520369f620ce02f6ece2b5e81b2ecc4bf6e63")),
+            verified_file=VerifiedFile("1.60.1", 10309428, "BattlegroundsEnemies_Forever_1.60.1_0.11.4.zip", 24458,
+                                       "b002a4f3195532410b59c5df8c4bf602af47159e8897074b74b92214e1f821e9")),
     Package("zenialwatch", "野外敵人警示（ZENIAL Watch）", "ZenialWatch", "1793631/zenial-watch",
             rf"ZenialWatch-({VERSION})\.zip",
             verified_file=VerifiedFile("1.60.1", 9939866, "ZenialWatch-0.8.0.zip",
@@ -205,13 +287,15 @@ PACKAGES = (
                                        12167, "fc1ecfa9a7a132d5d9df283fc021ebefe793dc3e15bf40910e6b0577e8dbc3c7")),
     Package("bugsack", "錯誤檢視（BugSack）", "BugSack", "6273/bugsack",
             rf"BugSack-({VERSION})\.zip",
-            verified_file=VerifiedFile("1.60.1", 10216370, "BugSack-v12.1.12.zip",
-                                       57077, "7801cecf470a62161ece2045e768d86b791a346fc5803dbecf1fa22b804141fc")),
+            verified_file=VerifiedFile("1.60.1", 10267406, "BugSack-v12.1.13.zip", 56959,
+                                       "59d5e32dbc3d047004fdd792b20e2dc7fe4ad252b621e027c00983282271c5c7")),
     DETAILS,
 )
 
 FOREVER_CORE = Package("forevercore", "永恆共用元件（ForeverCore）", "ForeverCore", "1796337/forevercore",
-                       rf"ForeverCore-({VERSION})-forever\.zip")
+                       rf"ForeverCore-({VERSION})-forever\.zip",
+            verified_file=VerifiedFile("1.60.1", 10384679, "ForeverCore-v1.18.13-forever.zip", 480156,
+                                       "0aaa09f16dd531c941e236407067476113524f7101326feb926a2f5ffc5248fd"))
 
 
 def client_patch(game: Path = GAME) -> tuple[str, str]:
@@ -309,10 +393,21 @@ def toc_names(folder: str):
 def package_version(pkg: Package, toc: bytes, read_file: Callable[[str], bytes]) -> str:
     fields = toc_fields(toc)
     value = fields.get("Version", "")
-    for raid in RAID_PACKAGES:
+    for raid in LEGACY_RAID_PACKAGES:
         if pkg.key == raid.key and (pkg.source != raid.source or pkg.anchor != raid.anchor
                                     or fields.get("X-Curse-Project-ID") != raid.source.split("/")[0]):
             raise SkipUpdate(f"{raid.label} 的作者專案不符。")
+    # The Retail and Forever packages share an author and project. The
+    # Forever TOC declares its product separately from the interface range.
+    for replacement in RAID_PACKAGES:
+        if pkg.key == replacement.key:
+            if pkg.source != replacement.source or pkg.anchor != replacement.anchor or pkg.folders:
+                raise SkipUpdate(f"{replacement.label} 的作者來源或資料夾不符。")
+            if pkg.key == RURUTIA_COMBAT.key and fields.get("X-RSAC-Product") != "forever":
+                raise SkipUpdate("請使用露露的永恆版本。")
+    if pkg.key == FOREVER_BULK_BUY.key and (
+            pkg.source != FOREVER_BULK_BUY.source or pkg.anchor != FOREVER_BULK_BUY.anchor or pkg.folders):
+        raise SkipUpdate("商人批量購買的作者來源或資料夾不符。")
     if pkg.key == "details":
         match = re.fullmatch(r"#Details\.(\d{8}\.\d+\.\d+)", value)
         if not match or fields.get("X-Curse-Project-ID") != "61284":
@@ -400,6 +495,16 @@ def forge_url(ident: int, filename: str) -> str:
     return f"https://edge.forgecdn.net/files/{ident // 1000}/{ident % 1000:03d}/{urllib.parse.quote(filename)}"
 
 
+def curseforge_version(pkg: Package, file_id: int, filename: str, captured: str) -> str:
+    # Only this author upload uses 1.0 in its filename but 1.2.1 in its TOC.
+    if pkg.key == FOREVER_BULK_BUY.key and file_id == 9192504:
+        if (pkg.source != FOREVER_BULK_BUY.source or pkg.anchor != FOREVER_BULK_BUY.anchor or pkg.folders
+                or filename != "ForeverBulkBuy-1.0.zip"):
+            raise SkipUpdate("商人批量購買的來源與已核對檔案不符。")
+        return "1.2.1"
+    return version_name(captured)
+
+
 def verified_release(pkg: Package, patch: str, version: str | None) -> Release | None:
     item = pkg.verified_file
     if item is None or item.patch != patch:
@@ -412,7 +517,9 @@ def verified_release(pkg: Package, patch: str, version: str | None) -> Release |
     match = re.fullmatch(pkg.archive, item.filename, re.I)
     if not match or not match.lastindex:
         raise SkipUpdate("已核對的作者檔名與套件不符")
-    known = version_name(match[1])
+    known = curseforge_version(pkg, item.file_id, item.filename, match[1])
+    if pkg.key == FOREVER_BULK_BUY.key and item.file_id == 9192504 and item != FOREVER_BULK_BUY.verified_file:
+        raise SkipUpdate("商人批量購買的已核對檔案資料不符。")
     if version is not None and version != known:
         return None
     return Release(known, forge_url(item.file_id, item.filename), item.size, "sha256:" + item.sha256, True)
@@ -456,13 +563,20 @@ def find_release(pkg: Package, patch: str, version: str | None = None) -> Releas
             name = file.get("name", "")
             match = re.fullmatch(pkg.archive, name, re.I)
             ident = file.get("id")
-            if not (match and (version is None or version_name(match[1]) == version)
-                    and type(ident) is int and ident > 0 and file.get("type") == "release"
+            if not (match and type(ident) is int and ident > 0 and file.get("type") == "release"
                     and patch in file.get("versions", []) and file.get("url") == f"{project_url}/files/{ident}"):
+                continue
+            actual = curseforge_version(pkg, ident, name, match[1])
+            if version is not None and actual != version:
                 continue
             url = forge_url(ident, name)
             digest = known.digest if known and url == known.url else ""
-            releases.append((ident, Release(version_name(match[1]), url, int(file["filesize"]), digest)))
+            if pkg.key == FOREVER_BULK_BUY.key and ident == 9192504:
+                item = FOREVER_BULK_BUY.verified_file
+                if int(file["filesize"]) != item.size:
+                    raise SkipUpdate("商人批量購買的檔案大小與作者原檔不符。")
+                digest = "sha256:" + item.sha256
+            releases.append((ident, Release(actual, url, int(file["filesize"]), digest)))
         if releases:
             ident, found = max(releases, key=lambda item: item[0])
             if not known or ident >= pkg.verified_file.file_id:
@@ -1043,14 +1157,43 @@ def managed_dbm(addons, state):
         return False
 
 
+# SHA-256 of each original archive and its sorted installed-file manifest.
+# A version string alone does not authorize deleting a user's own files.
+LEGACY_ALERT_FOLDERS = {p.key: p.managed_folders for p in LEGACY_RAID_PACKAGES}
+LEGACY_ALERT_ORIGINALS = {
+    "bigwigs-431.1.zip": (BIGWIGS.verified_file.sha256,
+                          "7458fef6d717b8719b2d436e9be7d0f76b61039614d7989c21cfa4802c2670fd"),
+    "bigwigs-forever-12.1.7.zip": (BIGWIGS_FOREVER.verified_file.sha256,
+                                   "73c937ca049d3071bec1b10b1ab56c728cf66b8ac663bb8b31652a8f798efa3f"),
+    "bigwigs-forever-12.1.16.zip": ("7071d1243a40db41d021d03880b27cdd07621c1e53416f4bc5841a3421f89043",
+                                    "5e39f77cd3564656d6ddd25526223bd5b1d367d505e60f09be12cea1d357dd93"),
+    "kazboss-0.25.1.zip": (KAZ_BOSS_TIMERS.verified_file.sha256,
+                           "76198cc96c6dae225b42d4cc199d58857e5debc2f7884fdf9d15326edd127fff"),
+}
+
+
+def old_alert_hub(addons):
+    try:
+        fields = toc_fields(installed_toc(addons, "XiaoHeiAddonHub"))
+        deps = set(re.split(r"[,\s]+", fields.get("OptionalDeps", "")))
+        return (fields.get("Version") in {"0.2.15", "0.2.16", "0.2.17", "0.2.18"}
+                and {"BigWigs", "KazBossTimers"} <= deps)
+    except (OSError, SkipUpdate, UnicodeError):
+        return False
+
+
 def retire_dbm(addons, baselines, backups, releases, interface, running):
-    """Move the whole recognized DBM set together, then recheck before cleanup."""
+    retire_alert_set(addons, baselines, backups, releases, interface, running, DBM_FOLDERS, DBM_ORIGINALS, "DBM")
+
+
+def retire_alert_set(addons, baselines, backups, releases, interface, running, groups, known_files, label):
+    """Move the whole recognized alert set together, then recheck before cleanup."""
     for package in RAID_PACKAGES:
         if package.key not in releases:
-            raise SkipUpdate("新團本插件尚未全部驗證，已保留 DBM。")
+            raise SkipUpdate(f"新團本插件尚未全部驗證，已保留 {label}。")
         verify_replacement(package, releases[package.key], addons, baselines, interface)
     paths, originals, archives = [], {}, {}
-    for key, folders in DBM_FOLDERS.items():
+    for key, folders in groups.items():
         paths_in_group = [addons / name for name in folders]
         if not any(path.exists() for path in paths_in_group):
             continue
@@ -1058,42 +1201,47 @@ def retire_dbm(addons, baselines, backups, releases, interface, running):
             if path.exists():
                 assert_plain(path)
             if not path.is_dir() or path.resolve().parent != addons.resolve():
-                raise SkipUpdate("DBM 模組不完整或路徑不符，已保留。")
+                raise SkipUpdate(f"{label} 模組不完整或路徑不符，已保留。")
         live = read_live(addons, folders)
         version = version_name(toc_fields(installed_toc(addons, folders[0])).get("Version", ""))
         archive = baselines / f"{key}-{version}.zip"
-        known = DBM_ORIGINALS.get(archive.name)
+        known = known_files.get(archive.name)
         tree = sorted((path, hashlib.sha256(data).hexdigest()) for path, data in live.values())
         if not known or hashlib.sha256(json.dumps(tree).encode()).hexdigest() != known[1]:
-            raise SkipUpdate("DBM 版本未收錄或有個人修改，已保留全套。")
+            raise SkipUpdate(f"{label} 版本未收錄或有個人修改，已保留全套。")
         if archive.exists():
+            if archive.resolve().parent != baselines.resolve():
+                raise SkipUpdate(f"{label} 的基準檔位置不符。")
             assert_plain(archive)
             if hashlib.sha256(archive.read_bytes()).hexdigest() != known[0]:
-                raise SkipUpdate("DBM 原版 ZIP 不符，已保留全套。")
+                raise SkipUpdate(f"{label} 原版 ZIP 不符，已保留全套。")
             archives[archive] = known[0]
         paths.extend(paths_in_group)
         originals.update(live)
     if not paths:
         return
-    check_retirement_deps(addons, paths, "DBM")
+    check_retirement_deps(addons, paths, label)
     backups.mkdir(parents=True, exist_ok=True)
     assert_plain(backups)
     if running():
-        raise SkipUpdate("遊戲已開啟，已保留 DBM。")
-    stage = backups / f"DBM-{uuid.uuid4().hex}"
+        raise SkipUpdate(f"遊戲已開啟，已保留 {label}。")
+    stage = backups / f"alerts-{uuid.uuid4().hex}"
     stage.mkdir()
     moved = []
     try:
         for path in [*paths, *archives]:
             assert_plain(path)
+            expected_parent = baselines if path in archives else addons
+            if path.resolve().parent != expected_parent.resolve() or stage.resolve().parent != backups.resolve():
+                raise SkipUpdate("移除路徑已變更。")
             path.rename(stage / path.name)
             moved.append(path)
         if read_live(stage, tuple(path.name for path in paths)) != originals or any(
                 hashlib.sha256((stage / path.name).read_bytes()).hexdigest() != digest
                 for path, digest in archives.items()):
-            raise SkipUpdate("DBM 檔案在移除期間變動，已還原。")
+            raise SkipUpdate(f"{label} 檔案在移除期間變動，已還原。")
         if running():
-            raise SkipUpdate("遊戲已開啟，已還原 DBM。")
+            raise SkipUpdate(f"遊戲已開啟，已還原 {label}。")
     except Exception:
         for path in reversed(moved):
             (stage / path.name).rename(path)
@@ -1204,6 +1352,14 @@ def retire_atlasloot(addons: Path, baselines: Path, backups: Path, folders: tupl
 
 def update_packages(apply, report, addons, backups, baselines, running, patch, interface, catalog=None):
     planned = catalog.packages if catalog is not None else PACKAGES
+    # An earlier cached catalog must not silently bring back a second announcer.
+    if (addons / RURUTIA_COMBAT.anchor).is_dir() and (addons / DUNGEON_NAV.anchor).is_dir():
+        try:
+            installed = toc_fields(installed_toc(addons, "XiaoHeiAddonHub"))
+            if version_order(installed.get("Version", "")) >= version_order("0.2.19"):
+                planned = tuple(p for p in planned if p.key not in LEGACY_ALERT_FOLDERS)
+        except (OSError, SkipUpdate, UnicodeError):
+            pass
     shortest = next((pkg for pkg in planned if bundles_forever_core(pkg)), None)
     if shortest and (addons / FOREVER_CORE.anchor).exists():
         # Process this after Shortest Path, which may switch from the old bundle to the embedded format.
@@ -1234,6 +1390,16 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     and (addons / "SkillDamageMeter").is_dir())
     if retire_meter:
         tracked.add("skilldamagemeter")
+    replace_ready = all(p in planned for p in RAID_PACKAGES)
+    legacy_names = {name.casefold() for group in LEGACY_ALERT_FOLDERS.values() for name in group}
+    replace_alerts = (replace_ready and legacy_names.isdisjoint(tracked)
+                      and any((addons / name).exists() for group in LEGACY_ALERT_FOLDERS.values() for name in group)
+                      and (any(key in state for key in (*LEGACY_ALERT_FOLDERS, "alerts-pending"))
+                           or old_alert_hub(addons)))
+    if replace_alerts:
+        tracked.update(legacy_names)
+        if apply and not any(key in state for key in LEGACY_ALERT_FOLDERS):
+            record("alerts-pending")
     dbm_names = {name.casefold() for folders in DBM_FOLDERS.values() for name in folders}
     replace_dbm = (all(p in planned for p in RAID_PACKAGES) and dbm_names.isdisjoint(tracked)
                    and any((addons / name).exists() for folders in DBM_FOLDERS.values() for name in folders)
@@ -1292,7 +1458,7 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                         dungeon_release = release
                     if retire_meter and pkg == DETAILS and latest == current:
                         details_release = release
-                    if replace_dbm and pkg in RAID_PACKAGES and latest == current:
+                    if (replace_dbm or replace_alerts) and pkg in RAID_PACKAGES and latest == current:
                         raid_releases[pkg.key] = release
                     status = "已符合整合清單核對版" if release.from_verified_file else "已是最新"
                     report(pkg.label, current, latest, status if latest == current else "保留較新本機版本")
@@ -1319,7 +1485,7 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                     dungeon_release = release
                 if retire_meter and pkg == DETAILS:
                     details_release = release
-                if replace_dbm and pkg in RAID_PACKAGES:
+                if (replace_dbm or replace_alerts) and pkg in RAID_PACKAGES:
                     raid_releases[pkg.key] = release
                 updated += 1
                 retained = []
@@ -1383,13 +1549,34 @@ def update_packages(apply, report, addons, backups, baselines, running, patch, i
                 retire_dbm(addons, baselines, backups, raid_releases, interface, running)
                 for key in (*DBM_FOLDERS, "dbm-pending"):
                     state.pop(key, None)
-                record("bigwigs")
+                record()
                 updated += 1
                 result = "已移除 DBM 及附屬模組，保留角色設定"
             except Exception as exc:
                 skipped += 1
                 result = f"未完成移除｜{process_error(exc)}"
-        report("DBM 與語音包", "已安裝", "改用 BigWigs", result)
+        report("DBM 與語音包", "已安裝", "改用露露", result)
+    if replace_alerts:
+        available += 1
+        result = "驗證露露、副本導航與總入口後移除舊警報"
+        if apply:
+            try:
+                if not hub_ready:
+                    raise SkipUpdate("總入口尚未同步。")
+                deps = toc_fields(installed_toc(addons, "XiaoHeiAddonHub")).get("OptionalDeps", "")
+                if not {p.anchor for p in RAID_PACKAGES} <= set(re.split(r"[,\s]+", deps)):
+                    raise SkipUpdate("總入口尚未包含露露和副本導航。")
+                retire_alert_set(addons, baselines, backups, raid_releases, interface, running,
+                                 LEGACY_ALERT_FOLDERS, LEGACY_ALERT_ORIGINALS, "BigWigs 與 Kaz")
+                for key in (*LEGACY_ALERT_FOLDERS, "alerts-pending"):
+                    state.pop(key, None)
+                record()
+                updated += 1
+                result = "已移除舊團本警報，保留角色設定"
+            except Exception as exc:
+                skipped += 1
+                result = f"未完成移除｜{process_error(exc)}"
+        report("BigWigs 與 Kaz", "已安裝", "改用露露", result)
     if retire_meter:
         available += 1
         result = "Details! 驗證後移除舊版原檔"
