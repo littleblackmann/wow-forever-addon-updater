@@ -37,7 +37,11 @@ def prepare(output: Path, executable: Path | None, catalog_only: bool = False):
     with zipfile.ZipFile(payload, 'w', zipfile.ZIP_DEFLATED) as z:
         for file in sorted(u.CUSTOMIZATIONS.rglob('*')):
             if file.is_file() and file.suffix in {'.zip', '.json'}:
-                z.write(file, 'customizations/' + file.relative_to(u.CUSTOMIZATIONS).as_posix())
+                # Repeated, identical artwork in archived Hub versions compresses
+                # across entries with LZMA. Keep the old files and client size cap.
+                method = zipfile.ZIP_LZMA if file.name == 'history.zip' else zipfile.ZIP_DEFLATED
+                z.write(file, 'customizations/' + file.relative_to(u.CUSTOMIZATIONS).as_posix(),
+                        compress_type=method)
     rows, verified = [], {}
     for pkg in u.PACKAGES:
         if pkg.verified_file:

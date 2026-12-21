@@ -64,6 +64,24 @@ class PublishingTests(unittest.TestCase):
         self.assertEqual(catalog['minimum_app'],'1.1.0')
         self.assertFalse((output/'XiaoHeiForeverUpdater.exe').exists())
 
+    def test_catalog_keeps_history_bytes_and_legacy_limit(self):
+        import zipfile
+        bundle = self.f.root / 'bundle'
+        output = self.f.root / 'release'
+        history = bytes(range(256)) * 200
+        with patch.object(u, 'PACKAGES', (self.f.pkg,)):
+            build_share.build_customizations(self.f.addons, self.f.baselines, bundle)
+            (bundle / 'history.zip').write_bytes(history)
+            with patch.object(u, 'CUSTOMIZATIONS', bundle):
+                release_tools.prepare(output, None, catalog_only=True)
+            payload = output / 'customizations.zip'
+            self.assertLessEqual(payload.stat().st_size, 48 * 1024**2)
+            with zipfile.ZipFile(payload) as archive:
+                self.assertEqual(archive.getinfo('customizations/history.zip').compress_type, zipfile.ZIP_LZMA)
+                self.assertEqual(archive.getinfo('customizations/hub.zip').compress_type, zipfile.ZIP_DEFLATED)
+            files = online.unpacked_files(payload, (self.f.pkg,))
+            self.assertEqual(files['customizations/history.zip'][1], history)
+
     def test_wrong_executable_version_cannot_be_published(self):
         output=self.f.root/'bad-release'
         with patch.object(release_tools,'embedded_version',return_value='1.0.0'):
