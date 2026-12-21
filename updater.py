@@ -185,6 +185,13 @@ FOREVER_BULK_BUY = Package(
                                "25c6cffb0d0d0e7837bb24563e9bf6cc2eaad4cafd075733c941bf88b4295fa1"),
 )
 
+FOREVER_CHARACTER = Package(
+    "forevercharacter", "角色面板美化（Forever Character）", "ForeverCharacter", "1803336/forever-character",
+    rf"ForeverCharacter-({VERSION})\.zip",
+    verified_file=VerifiedFile("1.60.1", 9810431, "ForeverCharacter-1.7.2.zip", 64854688,
+                               "f0a127d7a13ca0229ca3c2314e23b1dac1242374d98e830240b0f6c0f44e6b3c"),
+)
+
 PACKAGES = (
     Package("platynator", "怪物名條（Platynator）", "Platynator", "1361299/platynator", rf"Platynator-({VERSION})\.zip",
             verified_file=VerifiedFile("1.60.1", 10254176, "Platynator-556.zip", 1470447,
@@ -263,6 +270,7 @@ PACKAGES = (
             rf"ForeverHunterPetInfo-({VERSION})-forever\.zip",
             verified_file=VerifiedFile("1.60.1", 9664304, "ForeverHunterPetInfo-v1.1.0-forever.zip", 190723,
                                        "5674e3733b56552997cca76dbdac24debc67013cf12ba62ea78bcbe9326381c4")),
+    FOREVER_CHARACTER,
     Package("levelingbis", "練等裝備推薦", "ForeverLevelingBiS", "1719370/forever-leveling-bis",
             rf"ForeverLevelingBiS-({VERSION})-forever\.zip",
             verified_file=VerifiedFile("1.60.1", 10430210, "ForeverLevelingBiS-v1.20.0-forever.zip", 7275856,
@@ -405,6 +413,10 @@ def package_version(pkg: Package, toc: bytes, read_file: Callable[[str], bytes])
                 raise SkipUpdate(f"{replacement.label} 的作者來源或資料夾不符。")
             if pkg.key == RURUTIA_COMBAT.key and fields.get("X-RSAC-Product") != "forever":
                 raise SkipUpdate("請使用露露的永恆版本。")
+    if pkg.key == FOREVER_CHARACTER.key and (
+            pkg.source != FOREVER_CHARACTER.source or pkg.anchor != FOREVER_CHARACTER.anchor or pkg.folders
+            or fields.get("Author") != "neko"):
+        raise SkipUpdate("角色面板美化的作者、來源或資料夾不符。")
     if pkg.key == FOREVER_BULK_BUY.key and (
             pkg.source != FOREVER_BULK_BUY.source or pkg.anchor != FOREVER_BULK_BUY.anchor or pkg.folders):
         raise SkipUpdate("商人批量購買的作者來源或資料夾不符。")
@@ -636,6 +648,13 @@ def recover_baseline(pkg: Package, version: str, patch: str, interface: str,
         raise SkipUpdate(f"無法補取 {version} 舊版原版比對檔，已保留插件；{process_error(exc)}") from exc
 
 
+def unpacked_limit(folders: tuple[str, ...]) -> int:
+    # The 1.7.2 artwork brings this one package to 435,329,674 bytes.
+    if folders == (FOREVER_CHARACTER.anchor,):
+        return 448 * 1024**2
+    return MAX_UNPACKED
+
+
 def read_zip(archive: Path, folders: tuple[str, ...]):
     allowed = {n.casefold(): n for n in folders}
     files = {}
@@ -656,7 +675,7 @@ def read_zip(archive: Path, folders: tuple[str, ...]):
             relative = "/".join(parts)
             key = relative.casefold()
             total += item.file_size
-            if key in files or total > MAX_UNPACKED or len(files) >= 12000:
+            if key in files or total > unpacked_limit(folders) or len(files) >= 12000:
                 raise SkipUpdate("ZIP 含有重複路徑或超出解壓上限。")
             files[key] = (relative, zipped.read(item))
     return files
@@ -676,7 +695,7 @@ def read_live(addons: Path, folders: tuple[str, ...]):
                 file = parent / filename
                 relative = file.relative_to(addons).as_posix()
                 total += file.stat().st_size
-                if total > MAX_UNPACKED:
+                if total > unpacked_limit(folders):
                     raise SkipUpdate("現有插件檔案超過處理上限。")
                 files[relative.casefold()] = (relative, file.read_bytes())
     return files

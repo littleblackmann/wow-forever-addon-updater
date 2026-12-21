@@ -37,7 +37,7 @@ class RaidUpgradeTests(unittest.TestCase):
                                "16001", running, {"bigwigs": self.paths}, self.known, "BigWigs")
 
     def test_bound_sources_and_catalog(self):
-        self.assertEqual(online.CATALOG_MIN_APP, "1.3.12")
+        self.assertEqual(online.CATALOG_MIN_APP, "1.3.13")
         self.assertEqual(u.RURUTIA_COMBAT.source, "1721754/rurutiasa-combat")
         self.assertEqual(u.DUNGEON_NAV.source, "1833468/dungeon-maps-navigation")
         for pkg in u.RAID_PACKAGES:
